@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Juegos de mesa">
 <script src="shared/theme.js"></script>
+<script src="shared/adult.js"></script>
 <title>🐴 Juegos de mesa — snatty</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231B1917'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='46' fill='%23F6F1E9' text-anchor='middle'%3EJ%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,8 +74,90 @@
     color: var(--muted); font-size: 1rem; margin: 8px 0 0;
   }
 
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .adult-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 18px 0 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .adult-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .adult-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .adult-desc {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .adult-switch {
+    position: relative;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .adult-switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+  .adult-track {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    transition: background 0.18s ease;
+  }
+  .adult-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 2px 6px rgba(27, 25, 23, 0.25);
+    transition: transform 0.18s ease;
+  }
+  .adult-switch[aria-checked="true"] .adult-track {
+    background: var(--accent);
+  }
+  .adult-switch[aria-checked="true"] .adult-thumb {
+    transform: translateX(18px);
+  }
+
   .grid {
-    display: grid; gap: 10px; margin: 22px 0 0;
+    display: grid; gap: 10px; margin: 16px 0 0;
     grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
   }
   .game {
@@ -85,6 +168,32 @@
     color: inherit; text-decoration: none; min-height: 128px;
     transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     -webkit-tap-highlight-color: transparent;
+  }
+  .game[hidden],
+  html[data-adult="off"] .game[data-adult-only="true"] {
+    display: none !important;
+  }
+  .adult-badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: transparent;
+  }
+  [data-theme="dark"] .adult-thumb {
+    background: var(--ink);
+  }
+  .dialog-sub {
+    margin: -6px 0 16px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
   .game::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit;
@@ -152,7 +261,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .game, .game::after { transition: none; }
+    .game, .game::after, .adult-track, .adult-thumb { transition: none; }
     .game:hover, .game:focus-visible, .game:active { transform: none; }
   }
 </style>
@@ -162,6 +271,23 @@
   <p class="kicker">Juntadas</p>
   <h1>Juegos de mesa</h1>
   <p class="sub">Tocá uno y arrancás.</p>
+
+  <section class="adult-bar" id="adultBar" aria-label="Filtro de contenido para adultos">
+    <div class="adult-copy">
+      <span class="adult-title" id="adultToggleLabel">Modo +18</span>
+      <p class="adult-desc" id="adultDesc">Desactivado · Solo juegos y niveles aptos para cualquier mesa.</p>
+    </div>
+    <button
+      class="adult-switch"
+      id="adultToggle"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-labelledby="adultToggleLabel"
+      aria-describedby="adultDesc">
+      <span class="adult-track" aria-hidden="true"><span class="adult-thumb"></span></span>
+    </button>
+  </section>
 
   <div class="grid" id="gamesGrid"></div>
   <noscript>
@@ -179,21 +305,59 @@
   </div>
 </dialog>
 
+<dialog id="adultDialog" aria-labelledby="adultDialogTitle" aria-describedby="adultDialogText">
+  <h2 id="adultDialogTitle">Aviso de contenido +18</h2>
+  <p id="adultDialogText">Estos juegos nacieron para jugar entre amigos. Al activar el modo +18 se habilitan Después de las doce y los niveles más picantes o de humor negro en La Botella, Yo Nunca, ¿Quién es más probable? y HDP.</p>
+  <p class="dialog-sub">Pensado para mayores de 18 años y gente de confianza. Todo es opcional: siempre podés pasar una carta o frenar.</p>
+  <div class="actions">
+    <button class="btn btn-primary" id="adultConfirm" type="button">Soy +18 · Activar</button>
+    <button class="btn" id="adultCancel" type="button">Seguir sin +18</button>
+  </div>
+</dialog>
+
 <script src="shared/games.js"></script>
 <script src="shared/chrome.js"></script>
 <script>
   (function () {
     var catalog = window.JUEGOS_CATALOG;
+    var adultApi = window.JuegosAdult;
     var grid = document.getElementById("gamesGrid");
     var dialog = document.getElementById("introDialog");
     var title = document.getElementById("introTitle");
     var text = document.getElementById("introText");
     var go = document.getElementById("introGo");
+    var adultToggle = document.getElementById("adultToggle");
+    var adultDesc = document.getElementById("adultDesc");
+    var adultDialog = document.getElementById("adultDialog");
+    var adultConfirm = document.getElementById("adultConfirm");
+    var adultCancel = document.getElementById("adultCancel");
     if (!catalog || !Array.isArray(catalog.games) || !grid) return;
 
     var origin = null;
     var activeSlug = null;
     var protocol = window.location.protocol;
+    var adultOrigin = null;
+
+    function syncAdultUI() {
+      var enabled = adultApi && typeof adultApi.isEnabled === "function"
+        ? adultApi.isEnabled()
+        : false;
+      if (adultApi && typeof adultApi.apply === "function") {
+        adultApi.apply(enabled, false);
+      }
+      if (adultToggle) {
+        adultToggle.setAttribute("aria-checked", enabled ? "true" : "false");
+      }
+      if (adultDesc) {
+        adultDesc.textContent = enabled
+          ? "Activado · Incluye Después de las doce y niveles picantes o zarpados."
+          : "Desactivado · Solo juegos y niveles aptos para cualquier mesa.";
+      }
+      var adultCards = grid.querySelectorAll('[data-adult-only="true"]');
+      Array.prototype.forEach.call(adultCards, function (card) {
+        card.hidden = !enabled;
+      });
+    }
 
     catalog.games.forEach(function (game) {
       var link = document.createElement("a");
@@ -209,6 +373,10 @@
       link.dataset.introTitle = game.title;
       link.dataset.introText = game.intro;
 
+      if (game.adultOnly) {
+        link.dataset.adultOnly = "true";
+      }
+
       var mono = document.createElement("span");
       mono.className = "mono";
       mono.setAttribute("aria-hidden", "true");
@@ -222,6 +390,12 @@
       meta.textContent = game.meta;
 
       link.appendChild(mono);
+      if (game.adultOnly) {
+        var badge = document.createElement("span");
+        badge.className = "adult-badge";
+        badge.textContent = "+18";
+        link.appendChild(badge);
+      }
       link.appendChild(strong);
       link.appendChild(meta);
 
@@ -240,6 +414,78 @@
       });
 
       grid.appendChild(link);
+    });
+
+    syncAdultUI();
+
+    if (adultToggle) {
+      adultToggle.addEventListener("click", function () {
+        var enabled = adultApi && typeof adultApi.isEnabled === "function"
+          ? adultApi.isEnabled()
+          : false;
+        if (enabled) {
+          if (adultApi && typeof adultApi.setEnabled === "function") {
+            adultApi.setEnabled(false);
+          }
+          syncAdultUI();
+          return;
+        }
+
+        adultOrigin = adultToggle;
+        if (adultDialog && typeof adultDialog.showModal === "function") {
+          adultDialog.showModal();
+          if (adultConfirm) adultConfirm.focus();
+        } else if (window.confirm(
+          "Aviso de contenido +18: activa Después de las doce y niveles picantes o de humor negro. ¿Sos mayor de 18 años?"
+        )) {
+          if (adultApi && typeof adultApi.setEnabled === "function") {
+            adultApi.setEnabled(true);
+          }
+          syncAdultUI();
+        }
+      });
+    }
+
+    if (adultConfirm) {
+      adultConfirm.addEventListener("click", function () {
+        if (adultApi && typeof adultApi.setEnabled === "function") {
+          adultApi.setEnabled(true);
+        }
+        syncAdultUI();
+        if (adultDialog && typeof adultDialog.close === "function" && adultDialog.open) {
+          adultDialog.close();
+        }
+      });
+    }
+
+    if (adultCancel) {
+      adultCancel.addEventListener("click", function () {
+        if (adultDialog && typeof adultDialog.close === "function" && adultDialog.open) {
+          adultDialog.close();
+        }
+      });
+    }
+
+    if (adultDialog) {
+      adultDialog.addEventListener("click", function (event) {
+        if (event.target === adultDialog && typeof adultDialog.close === "function") {
+          adultDialog.close();
+        }
+      });
+
+      adultDialog.addEventListener("close", function () {
+        if (adultOrigin && typeof adultOrigin.focus === "function") {
+          adultOrigin.focus();
+        }
+        adultOrigin = null;
+      });
+    }
+
+    window.addEventListener("pageshow", syncAdultUI);
+    window.addEventListener("storage", function (event) {
+      if (!event || !event.key || (adultApi && event.key === adultApi.KEY)) {
+        syncAdultUI();
+      }
     });
 
     if (go) {

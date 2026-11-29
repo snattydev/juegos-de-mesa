@@ -191,8 +191,13 @@ check("declara los 9 juegos con slugs únicos y metadatos válidos", () => {
     assert.ok(hexRe.test(game.monoBg), "monoBg inválido en " + game.slug);
     assert.ok(hexRe.test(game.monoInk), "monoInk inválido en " + game.slug);
     assert.equal(typeof game.darkOnly, "boolean");
+    assert.equal(typeof game.adultOnly, "boolean");
     assert.ok(game.dataFile && game.dataGlobal);
   });
+  assert.deepEqual(
+    CATALOG.games.filter((game) => game.adultOnly).map((game) => game.slug),
+    ["despues-de-las-doce"]
+  );
 });
 
 check("resolveGameHref y resolveHubHref soportan file:// y HTTP", () => {
@@ -267,6 +272,71 @@ check("no-op cuando el documento declara data-theme-mode='dark-only'", () => {
   assert.equal(ctx.sandbox.JuegosTheme.get(), "dark");
   assert.equal(ctx.sandbox.JuegosTheme.toggle(), "dark");
   assert.equal(ctx.htmlEl.dataset.theme, undefined);
+});
+
+console.log("\nModo +18 (shared/adult.js)");
+
+const adultCode = fs.readFileSync(path.join(ROOT, "shared", "adult.js"), "utf8");
+
+check("arranca desactivado por defecto y marca data-adult='off'", () => {
+  const ctx = createDomSandbox({});
+  vm.runInContext(adultCode, ctx.sandbox, { filename: "shared/adult.js" });
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), false);
+  assert.equal(ctx.htmlEl.dataset.adult, "off");
+});
+
+check("lee 'on' desde localStorage juegos-adult-mode al inicializar", () => {
+  const ctx = createDomSandbox({ storage: { "juegos-adult-mode": "on" } });
+  vm.runInContext(adultCode, ctx.sandbox, { filename: "shared/adult.js" });
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), true);
+  assert.equal(ctx.htmlEl.dataset.adult, "on");
+});
+
+check("setEnabled persiste en localStorage y actualiza data-adult", () => {
+  const ctx = createDomSandbox({});
+  vm.runInContext(adultCode, ctx.sandbox, { filename: "shared/adult.js" });
+  assert.equal(ctx.sandbox.JuegosAdult.setEnabled(true), true);
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), true);
+  assert.equal(ctx.htmlEl.dataset.adult, "on");
+  assert.equal(ctx.store["juegos-adult-mode"], "on");
+
+  assert.equal(ctx.sandbox.JuegosAdult.setEnabled(false), false);
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), false);
+  assert.equal(ctx.htmlEl.dataset.adult, "off");
+  assert.equal(ctx.store["juegos-adult-mode"], "off");
+});
+
+check("usa fallback en memoria cuando localStorage lanza errores", () => {
+  const ctx = createDomSandbox({});
+  ctx.sandbox.localStorage = {
+    getItem() {
+      throw new Error("storage blocked");
+    },
+    setItem() {
+      throw new Error("storage blocked");
+    }
+  };
+  vm.runInContext(adultCode, ctx.sandbox, { filename: "shared/adult.js" });
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), false);
+  ctx.sandbox.JuegosAdult.setEnabled(true);
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), true);
+  assert.equal(ctx.htmlEl.dataset.adult, "on");
+  ctx.sandbox.JuegosAdult.setEnabled(false);
+  assert.equal(ctx.sandbox.JuegosAdult.isEnabled(), false);
+});
+
+check("filterLevels y resolveLevel filtran niveles adultos cuando está desactivado", () => {
+  const ctx = createDomSandbox({});
+  vm.runInContext(adultCode, ctx.sandbox, { filename: "shared/adult.js" });
+  const api = ctx.sandbox.JuegosAdult;
+
+  assert.deepEqual(api.filterLevels(["suave", "media", "picante"], ["picante"]), ["suave", "media"]);
+  assert.equal(api.resolveLevel("picante", "suave", ["picante"]), "suave");
+  assert.equal(api.resolveLevel("media", "suave", ["picante"]), "media");
+
+  api.setEnabled(true);
+  assert.deepEqual(api.filterLevels(["suave", "media", "picante"], ["picante"]), ["suave", "media", "picante"]);
+  assert.equal(api.resolveLevel("picante", "suave", ["picante"]), "picante");
 });
 
 console.log("\nChrome compartido (shared/chrome.js)");

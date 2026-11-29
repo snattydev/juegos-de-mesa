@@ -8,6 +8,7 @@ const PRECACHE_URLS = [
   "./manifest.webmanifest",
   "./shared/games.js",
   "./shared/theme.js",
+  "./shared/adult.js",
   "./shared/chrome.css",
   "./shared/chrome.js",
   "./shared/icons/icon.svg",

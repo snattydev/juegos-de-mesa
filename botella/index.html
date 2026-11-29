@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Juegos de mesa">
   <meta name="color-scheme" content="light">
   <script src="../shared/theme.js"></script>
+  <script src="../shared/adult.js"></script>
   <meta name="description" content="La Botella: la rueda de siempre, ahora con preguntas. Girá y que la suerte elija quién responde.">
   <title>La Botella — Girá y respondé</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23B4553A'/%3E%3Ctext x='50' y='70' font-family='Georgia,serif' font-size='54' fill='%23FFF6EA' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
@@ -74,13 +75,14 @@
               <input type="radio" name="level" value="media">
               <span>Media</span>
             </label>
-            <label class="seg" style="--level: #93301F">
+            <label class="seg" style="--level: #93301F" data-level="picante">
               <input type="radio" name="level" value="picante">
               <span>Picante</span>
             </label>
           </div>
 
           <p class="field-hint" id="levelHint">Rompehielos, anécdotas y risas tranqui para arrancar.</p>
+          <p class="adult-note" id="adultLevelNote" hidden>Modo +18 desactivado. Activalo en <a id="adultHubLink" href="../">el inicio</a> para desbloquear más niveles.</p>
         </section>
       </div>
 

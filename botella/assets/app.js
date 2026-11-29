@@ -12,6 +12,7 @@
   }
 
   var LEVELS = ["suave", "media", "picante"];
+  var ADULT_LEVELS = ["picante"];
   var MIN_PLAYERS = 2;
   var MAX_PLAYERS = 12;
   var NAME_MAX = 16;
@@ -35,6 +36,8 @@
   var playersCount = $("playersCount");
   var levelGroup = $("levelGroup");
   var levelHint = $("levelHint");
+  var adultLevelNote = $("adultLevelNote");
+  var adultHubLink = $("adultHubLink");
   var startBtn = $("startBtn");
   var startNote = $("startNote");
   var editBtn = $("editBtn");
@@ -98,6 +101,21 @@
     }
   }
 
+  function isAdultEnabled() {
+    return window.JuegosAdult && typeof window.JuegosAdult.isEnabled === "function"
+      ? window.JuegosAdult.isEnabled()
+      : false;
+  }
+
+  function allowedLevels() {
+    if (window.JuegosAdult && typeof window.JuegosAdult.filterLevels === "function") {
+      return window.JuegosAdult.filterLevels(LEVELS, ADULT_LEVELS);
+    }
+    return isAdultEnabled()
+      ? LEVELS.slice()
+      : LEVELS.filter(function (lvl) { return ADULT_LEVELS.indexOf(lvl) === -1; });
+  }
+
   function announce(text) {
     spinStatus.textContent = text;
   }
@@ -128,7 +146,9 @@
     }
 
     if (LEVELS.indexOf(data.level) !== -1) {
-      state.level = data.level;
+      state.level = window.JuegosAdult && typeof window.JuegosAdult.resolveLevel === "function"
+        ? window.JuegosAdult.resolveLevel(data.level, "suave", ADULT_LEVELS)
+        : (allowedLevels().indexOf(data.level) !== -1 ? data.level : "suave");
     }
   }
 
@@ -220,18 +240,35 @@
   }
 
   function applyLevel() {
+    var adultOn = isAdultEnabled();
+    if (allowedLevels().indexOf(state.level) === -1) {
+      state.level = "suave";
+    }
     var deck = DECKS[state.level] || DECKS.suave;
     document.documentElement.style.setProperty("--level", deck.color);
     levelHint.textContent = deck.hint;
+
+    ADULT_LEVELS.forEach(function (lvl) {
+      var opt = levelGroup.querySelector('[data-level="' + lvl + '"]');
+      if (!opt) return;
+      opt.hidden = !adultOn;
+      var radio = opt.querySelector("input");
+      if (radio) radio.disabled = !adultOn;
+    });
 
     var inputs = levelGroup.querySelectorAll("input[name='level']");
     Array.prototype.forEach.call(inputs, function (input) {
       input.checked = input.value === state.level;
     });
+
+    if (adultLevelNote) adultLevelNote.hidden = adultOn;
+    if (adultHubLink) {
+      adultHubLink.setAttribute("href", window.location.protocol === "file:" ? "../index.html" : "../");
+    }
   }
 
   function setLevel(value) {
-    if (LEVELS.indexOf(value) === -1) return;
+    if (allowedLevels().indexOf(value) === -1) return;
     state.level = value;
     applyLevel();
     save();
@@ -532,6 +569,11 @@
   load();
   applyLevel();
   renderPlayers();
+
+  window.addEventListener("pageshow", function () {
+    load();
+    applyLevel();
+  });
 
   if (state.players.length === 0) {
     nameInput.focus({ preventScroll: true });

@@ -305,6 +305,9 @@ async function run() {
         const ctx = await browser.newContext(MOBILE_CONTEXT);
         await ctx.addInitScript((url) => {
           window.HDP_SIGNAL_URL = url;
+          try {
+            localStorage.setItem("juegos-adult-mode", "on");
+          } catch (_) {}
         }, baseUrl + "/__signal__");
         return ctx;
       };
@@ -469,6 +472,9 @@ async function run() {
         const ctx = await browser.newContext(MOBILE_CONTEXT);
         await ctx.addInitScript((url) => {
           window.HDP_SIGNAL_URL = url;
+          try {
+            localStorage.setItem("juegos-adult-mode", "on");
+          } catch (_) {}
         }, baseUrl + "/__signal__");
         return ctx;
       };
@@ -556,6 +562,11 @@ async function run() {
 
     await test("juegos: selector de niveles y arranque limpio en los 8 juegos restantes", async () => {
       const context = await browser.newContext(MOBILE_CONTEXT);
+      await context.addInitScript(() => {
+        try {
+          localStorage.setItem("juegos-adult-mode", "on");
+        } catch (_) {}
+      });
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (err) => errors.push(err.message));
@@ -639,6 +650,141 @@ async function run() {
         await page.click("#startBtn");
         await page.locator("#viewGame").waitFor({ state: "visible" });
         assert.ok((await page.locator("#gameMode").textContent()).includes("Sin filtro"));
+
+        assert.deepEqual(errors, [], `errores de navegador: ${errors.join(" | ")}`);
+      } finally {
+        await context.close();
+      }
+    });
+
+    await test("hub y juegos: modo +18 con disclaimer oculta y desbloquea contenido adulto", async () => {
+      const context = await browser.newContext(MOBILE_CONTEXT);
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+
+      try {
+        await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+
+        // 1. Por defecto desactivado: 8 juegos visibles (sin Después de las doce) y sin overflow.
+        assert.equal(await page.locator("#adultToggle").getAttribute("aria-checked"), "false");
+        assert.equal(await page.locator("#gamesGrid .game:visible").count(), 8);
+        assert.equal(await page.locator('a.game[data-intro-slug="despues-de-las-doce"]').isVisible(), false);
+
+        const lightOverflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        assert.ok(lightOverflow.scrollWidth <= lightOverflow.innerWidth, "overflow en hub claro");
+
+        await page.click("#themeToggle");
+        const darkOverflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        assert.ok(darkOverflow.scrollWidth <= darkOverflow.innerWidth, "overflow en hub oscuro");
+        await page.click("#themeToggle");
+
+        // 2. Tocar switch abre disclaimer; cancelar mantiene desactivado.
+        await page.click("#adultToggle");
+        await page.locator("#adultDialog").waitFor({ state: "visible" });
+        await page.click("#adultCancel");
+        await page.locator("#adultDialog").waitFor({ state: "hidden" });
+        assert.equal(await page.locator("#adultToggle").getAttribute("aria-checked"), "false");
+
+        // 3. Con +18 apagado se ocultan niveles picantes/zarpados y Después de las doce pide confirmación.
+        await page.goto(baseUrl + "/botella/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), false);
+        assert.equal(await page.locator("#adultLevelNote").isVisible(), true);
+
+        await page.goto(baseUrl + "/yo-nunca/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator('#levelSeg [data-level="picante"]').isVisible(), false);
+        assert.equal(await page.locator("#adultLevelNote").isVisible(), true);
+
+        await page.goto(baseUrl + "/mas-probable/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), false);
+        assert.equal(await page.locator("#adultLevelNote").isVisible(), true);
+        await page.click('#levelGroup [data-level="mezcla"]');
+        assert.ok((await page.locator("#levelHint").textContent()).includes("90 consignas"));
+        for (const name of ["Ana", "Beto", "Caro"]) {
+          await page.fill("#playerInput", name);
+          await page.click("#addBtn");
+        }
+        await page.click("#startBtn");
+        await page.locator("#viewRound").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#roundSub").textContent()).includes("89 consignas"));
+
+        await page.goto(baseUrl + "/hdp/", { waitUntil: "domcontentloaded" });
+        await page.fill("#nameInput", "Sofi");
+        await page.click("#homeSubmitBtn");
+        await page.locator("#viewLobby").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#lobbyRules").textContent()).includes("Nivel Clásico"));
+        assert.equal(await page.locator('#levelGroup [data-level="clasico"]').isVisible(), true);
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), false);
+        assert.equal(await page.locator('#levelGroup [data-level="zarpado"]').isVisible(), false);
+        assert.equal(await page.locator('#levelGroup [data-level="mezcla"]').isVisible(), false);
+        assert.equal(await page.locator("#adultLevelNote").isVisible(), true);
+        await page.click("#leaveBtn");
+
+        await page.goto(baseUrl + "/despues-de-las-doce/", { waitUntil: "domcontentloaded" });
+        await page.locator("#adultGateDialog").waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        assert.equal(await page.locator("#adultGateDialog").isVisible(), true);
+        await Promise.all([
+          page.waitForURL(new RegExp("^" + baseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "/(index\\.html)?$")),
+          page.click("#adultGateBack"),
+        ]);
+
+        // 4. Confirmar en el disclaimer del hub desbloquea todo y persiste tras recargar.
+        await page.click("#adultToggle");
+        await page.locator("#adultDialog").waitFor({ state: "visible" });
+        await page.click("#adultConfirm");
+        await page.locator("#adultDialog").waitFor({ state: "hidden" });
+        assert.equal(await page.locator("#adultToggle").getAttribute("aria-checked"), "true");
+        assert.equal(await page.locator("#gamesGrid .game:visible").count(), 9);
+        assert.equal(await page.locator('a.game[data-intro-slug="despues-de-las-doce"]').isVisible(), true);
+
+        await page.reload({ waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator("#adultToggle").getAttribute("aria-checked"), "true");
+        assert.equal(await page.locator("#gamesGrid .game:visible").count(), 9);
+
+        await page.goto(baseUrl + "/despues-de-las-doce/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator("#adultGateDialog").isVisible(), false);
+        assert.equal(await page.locator("#viewSetup").isVisible(), true);
+
+        await page.goto(baseUrl + "/mas-probable/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), true);
+        await page.click('#levelGroup [data-level="picante"]');
+        assert.equal(
+          await page.locator('#levelGroup [data-level="picante"]').getAttribute("aria-checked"),
+          "true"
+        );
+
+        await page.goto(baseUrl + "/hdp/", { waitUntil: "domcontentloaded" });
+        await page.fill("#nameInput", "Sofi");
+        await page.click("#homeSubmitBtn");
+        await page.locator("#viewLobby").waitFor({ state: "visible" });
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), true);
+        assert.equal(await page.locator('#levelGroup [data-level="zarpado"]').isVisible(), true);
+        assert.equal(await page.locator("#adultLevelNote").isVisible(), false);
+        await page.click("#leaveBtn");
+
+        // 5. Apagar +18 desde el hub oculta de nuevo al instante y hace fallback de picante a suave.
+        await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
+        await page.click("#adultToggle");
+        assert.equal(await page.locator("#adultDialog").isVisible(), false);
+        assert.equal(await page.locator("#adultToggle").getAttribute("aria-checked"), "false");
+        assert.equal(await page.locator("#gamesGrid .game:visible").count(), 8);
+
+        await page.goto(baseUrl + "/mas-probable/", { waitUntil: "domcontentloaded" });
+        assert.equal(await page.locator('#levelGroup [data-level="picante"]').isVisible(), false);
+        assert.equal(
+          await page.locator('#levelGroup [data-level="suave"]').getAttribute("aria-checked"),
+          "true"
+        );
 
         assert.deepEqual(errors, [], `errores de navegador: ${errors.join(" | ")}`);
       } finally {

@@ -45,9 +45,12 @@ function createDeck(prompts, random) {
   return shuffle(prompts, random);
 }
 
-function buildPrompts(data, level) {
+function buildPrompts(data, level, options) {
   if (level === "mezcla") {
-    return LEVELS.slice(0, 3).reduce((all, key) => all.concat(data[key].prompts), []);
+    const keys = (!options || options.includeAdult !== false)
+      ? LEVELS.slice(0, 3)
+      : ["suave", "media"];
+    return keys.reduce((all, key) => all.concat(data[key].prompts), []);
   }
 
   return data[level].prompts.slice();
@@ -164,6 +167,32 @@ function init() {
   const closeHowBtn = document.getElementById("closeHowBtn");
   const levelGroup = document.getElementById("levelGroup");
   const levelHint = document.getElementById("levelHint");
+  const adultLevelNote = document.getElementById("adultLevelNote");
+  const adultHubLink = document.getElementById("adultHubLink");
+
+  const ADULT_LEVELS = ["picante"];
+
+  function isAdultEnabled() {
+    return window.JuegosAdult && typeof window.JuegosAdult.isEnabled === "function"
+      ? window.JuegosAdult.isEnabled()
+      : false;
+  }
+
+  function allowedLevels() {
+    if (window.JuegosAdult && typeof window.JuegosAdult.filterLevels === "function") {
+      return window.JuegosAdult.filterLevels(LEVELS, ADULT_LEVELS);
+    }
+    return isAdultEnabled()
+      ? LEVELS.slice()
+      : LEVELS.filter((level) => ADULT_LEVELS.indexOf(level) === -1);
+  }
+
+  function clampLevel(level) {
+    if (window.JuegosAdult && typeof window.JuegosAdult.resolveLevel === "function") {
+      return window.JuegosAdult.resolveLevel(level, "suave", ADULT_LEVELS);
+    }
+    return allowedLevels().indexOf(level) !== -1 ? level : "suave";
+  }
 
   const quitBtn = document.getElementById("quitBtn");
   const rankingBtn = document.getElementById("rankingBtn");
@@ -275,25 +304,38 @@ function init() {
   }
 
   function renderLevel() {
+    const adultOn = isAdultEnabled();
+    state.level = clampLevel(state.level);
     const level = PROMPTS_DATA[state.level];
     levelHint.textContent = state.level === "mezcla"
-      ? "Las tres intensidades, en un solo mazo de 135 consignas."
+      ? (adultOn
+        ? "Las tres intensidades, en un solo mazo de 135 consignas."
+        : "Suave y Media, en un solo mazo de 90 consignas.")
       : level.hint;
 
     Array.prototype.forEach.call(levelGroup.querySelectorAll("[data-level]"), (button) => {
-      const selected = button.dataset.level === state.level;
+      const blocked = !adultOn && ADULT_LEVELS.indexOf(button.dataset.level) !== -1;
+      button.hidden = blocked;
+      button.disabled = blocked;
+      const selected = !blocked && button.dataset.level === state.level;
       button.setAttribute("aria-checked", selected ? "true" : "false");
       button.classList.toggle("is-selected", selected);
     });
+
+    if (adultLevelNote) adultLevelNote.hidden = adultOn;
+    if (adultHubLink) {
+      adultHubLink.setAttribute("href", window.location.protocol === "file:" ? "../index.html" : "../");
+    }
   }
 
   function restoreLevel() {
     try {
       const saved = localStorage.getItem(LEVEL_STORAGE_KEY);
-      if (LEVELS.indexOf(saved) !== -1) state.level = saved;
+      if (LEVELS.indexOf(saved) !== -1) state.level = clampLevel(saved);
     } catch (error) {
       state.level = "suave";
     }
+    state.level = clampLevel(state.level);
   }
 
   function restorePlayers() {
@@ -423,7 +465,8 @@ function init() {
   function startGame() {
     if (state.players.length < MIN_PLAYERS) return;
 
-    state.queue = createDeck(buildPrompts(PROMPTS_DATA, state.level));
+    state.level = clampLevel(state.level);
+    state.queue = createDeck(buildPrompts(PROMPTS_DATA, state.level, { includeAdult: isAdultEnabled() }));
     state.total = state.queue.length;
     state.round = 0;
     state.prompt = "";
@@ -776,7 +819,7 @@ function init() {
   startBtn.addEventListener("click", startGame);
   levelGroup.addEventListener("click", (event) => {
     const button = event.target.closest("[data-level]");
-    if (!button || LEVELS.indexOf(button.dataset.level) === -1) return;
+    if (!button || allowedLevels().indexOf(button.dataset.level) === -1) return;
     state.level = button.dataset.level;
     persistLevel();
     renderLevel();
@@ -835,6 +878,11 @@ function init() {
   restoreLevel();
   renderLevel();
   renderPlayers();
+
+  window.addEventListener("pageshow", () => {
+    restoreLevel();
+    renderLevel();
+  });
 }
 
 if (typeof document === "undefined") {

@@ -23,6 +23,7 @@
       meta: "Cartas para conversar de verdad.",
       intro: "Cartas con preguntas para conversar de verdad. Cuatro niveles ordenados de menor a mayor profundidad, o una mezcla progresiva de 100 cartas. Sin puntaje: la gracia es la charla.",
       darkOnly: false,
+      adultOnly: false,
       players: "2+",
       dataFile: "data/decks.js",
       dataGlobal: "EN_PALABRAS_DECKS"
@@ -38,6 +39,7 @@
       meta: "La ruleta elige quién responde.",
       intro: "Girás la rueda y la suerte elige a alguien, que responde una pregunta según la intensidad elegida. De 2 a 12 personas y tres intensidades.",
       darkOnly: false,
+      adultOnly: false,
       players: "2-12",
       dataFile: "data/questions.js",
       dataGlobal: "BOTELLA_DECKS"
@@ -53,6 +55,7 @@
       meta: "Mímica contra reloj.",
       intro: "Mímica contra reloj con un solo celular: el que adivina se lo apoya en la frente y el grupo actúa. Cuatro categorías, mezcla, tres dificultades y rondas de 60, 90 o 120 segundos.",
       darkOnly: false,
+      adultOnly: false,
       players: "2+",
       dataFile: "data/words.js",
       dataGlobal: "CHARADAS_DATA"
@@ -68,6 +71,7 @@
       meta: "Palabra oculta, seis errores.",
       intro: "El grupo adivina una palabra letra por letra. Cada error dibuja una parte del muñeco: a los seis se termina. Cuatro mazos, mezcla, tres dificultades y racha de palabras seguidas.",
       darkOnly: false,
+      adultOnly: false,
       players: "2+",
       dataFile: "data/words.js",
       dataGlobal: "AHORCADO_DATA"
@@ -83,6 +87,7 @@
       meta: "Confesiones con vidas.",
       intro: "Frases para completar en voz alta: quien hizo la cosa toca su nombre y pierde una vida. De 2 a 12 jugadores y tres intensidades.",
       darkOnly: false,
+      adultOnly: false,
       players: "2-12",
       dataFile: "data/statements.js",
       dataGlobal: "YO_NUNCA_DATA"
@@ -98,6 +103,7 @@
       meta: "Voto secreto, un celular.",
       intro: "Se lee una consigna, el celular circula y cada uno vota en secreto. Tres intensidades o mezcla, revelado de votos y ranking. De 3 a 12.",
       darkOnly: false,
+      adultOnly: false,
       players: "3-12",
       dataFile: "data/prompts.js",
       dataGlobal: "MAS_PROBABLE_DATA"
@@ -113,6 +119,7 @@
       meta: "Quién incomoda más.",
       intro: "Se lee una situación, el celular circula y cada uno vota en secreto quién incomoda más cuando pasa eso. Tres niveles de incomodidad o mezcla, termómetro y ranking. De 3 a 12.",
       darkOnly: false,
+      adultOnly: false,
       players: "3-12",
       dataFile: "data/prompts.js",
       dataGlobal: "INCOMODOMETRO_DATA"
@@ -128,6 +135,7 @@
       meta: "Verdades, retos y deseos.",
       intro: "Verdades, retos y deseos para cuando la noche ya está avanzada. De a dos o en grupo, con tres intensidades. Pensado para +18, con gente de confianza: todo es opcional y la palabra de corte es «pausa».",
       darkOnly: true,
+      adultOnly: true,
       players: "2-8",
       dataFile: "data/cards.js",
       dataGlobal: "DESPUES_DATA"
@@ -141,8 +149,9 @@
       monoBg: "#0F0E0C",
       monoInk: "#F3EDE4",
       meta: "Frases para completar. De 3 a 12.",
-      intro: "Frases para completar con las cartas más picantes. Uno hace de juez y elige la más graciosa; gana quien junta más puntos. De 3 a 12, cuatro niveles de mazo y sin servidor: alguien crea la sala y los demás entran con un código.",
+      intro: "Frases para completar con humor ácido. Uno hace de juez y elige la más graciosa; gana quien junta más puntos. De 3 a 12, cuatro niveles de mazo y sin servidor: alguien crea la sala y los demás entran con un código.",
       darkOnly: true,
+      adultOnly: false,
       players: "3-12",
       dataFile: "data/cards.js",
       dataGlobal: "HDP_DATA"

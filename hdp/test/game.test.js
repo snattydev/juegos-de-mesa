@@ -187,6 +187,9 @@ for (const level of LEVELS) {
   ok("manos solo " + level, playerSnaps.every((snap) => snap.hand.length === 10 && snap.hand.every((card) => C.WHITE[card.id].level === level)));
 }
 
+ok("createRoom respeta nivel inicial válido", E.createRoom("Host clásico", { level: "clasico" }).room.level === "clasico");
+ok("createRoom ignora nivel inválido y usa mezcla", E.createRoom("Host fallback", { level: "invalido" }).room.level === "mezcla");
+
 // Timer y timeout en sala dedicada.
 const tRoomRes = E.createRoom("Mesa");
 const tRoom = tRoomRes.room;

@@ -37,6 +37,11 @@ input { font-family: inherit; color: inherit; }
 
 [hidden] { display: none !important; }
 
+html[data-adult="off"] .app,
+html[data-adult="off"] .rules-fab {
+  visibility: hidden;
+}
+
 /* ---------- App shell ---------- */
 
 .app {
@@ -694,6 +699,19 @@ dialog::backdrop {
 }
 
 .dialog-actions { margin-top: 22px; }
+
+.dialog-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gate-text {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
 
 .pick-list {
   display: flex;

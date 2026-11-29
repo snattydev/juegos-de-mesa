@@ -127,6 +127,9 @@ const closeRulesBtn = $("closeRulesBtn");
 const pickDialog = $("pickDialog");
 const pickList = $("pickList");
 const closePickBtn = $("closePickBtn");
+const adultGateDialog = $("adultGateDialog");
+const adultGateConfirm = $("adultGateConfirm");
+const adultGateBack = $("adultGateBack");
 
 // ─────────────────────────────── utils ───────────────────────────────
 
@@ -459,6 +462,38 @@ closePickBtn.addEventListener("click", () => closeDialog(pickDialog));
   });
 });
 
+function syncAdultGate() {
+  if (!adultGateDialog) return;
+  if (global.JuegosAdult && !global.JuegosAdult.isEnabled()) {
+    openDialog(adultGateDialog);
+    if (adultGateConfirm) adultGateConfirm.focus();
+  } else {
+    closeDialog(adultGateDialog);
+  }
+}
+
+if (adultGateDialog) {
+  adultGateDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+  });
+}
+
+if (adultGateConfirm) {
+  adultGateConfirm.addEventListener("click", () => {
+    if (global.JuegosAdult) global.JuegosAdult.setEnabled(true);
+    closeDialog(adultGateDialog);
+  });
+}
+
+if (adultGateBack) {
+  adultGateBack.addEventListener("click", () => {
+    const href = global.JuegosChrome && typeof global.JuegosChrome.resolveHubHref === "function"
+      ? global.JuegosChrome.resolveHubHref(global.location.protocol)
+      : (global.location.protocol === "file:" ? "../index.html" : "../");
+    global.location.href = href;
+  });
+}
+
 // ─────────────────────────────── init ───────────────────────────────
 
 show(viewSetup);
@@ -466,4 +501,6 @@ loadGroupNames();
 renderNameChips();
 intensityHint.textContent = DATA.intensities[state.intensity].tagline + ".";
 pickBtn.hidden = true;
+syncAdultGate();
+global.addEventListener("pageshow", syncAdultGate);
 })(typeof window !== "undefined" ? window : globalThis);

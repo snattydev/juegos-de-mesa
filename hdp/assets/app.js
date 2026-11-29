@@ -3,6 +3,15 @@
 (function () {
   var SESSION_KEY = "hdp-session";
   var NAME_KEY = "hdp-name";
+  var ADULT_LEVELS = ["picante", "zarpado", "mezcla"];
+  var HOME_LEAD_SAFE = "Completá frases con humor ácido. El juez elige la más graciosa y gana quien junta más puntos.";
+  var HOME_LEAD_ADULT = "Completá frases con las cartas más zarpadas. El juez elige la más graciosa y gana quien junta más puntos.";
+
+  function isAdultEnabled() {
+    return window.JuegosAdult && typeof window.JuegosAdult.isEnabled === "function"
+      ? window.JuegosAdult.isEnabled()
+      : false;
+  }
 
   /* ---------- DOM ---------- */
   var views = {
@@ -49,6 +58,8 @@
     roundTimerGroup: document.getElementById("roundTimerGroup"),
     levelGroup: document.getElementById("levelGroup"),
     levelHint: document.getElementById("levelHint"),
+    adultLevelNote: document.getElementById("adultLevelNote"),
+    adultHubLink: document.getElementById("adultHubLink"),
     startBtn: document.getElementById("startBtn"),
     startHint: document.getElementById("startHint"),
     leaveBtn: document.getElementById("leaveBtn"),
@@ -311,6 +322,7 @@
       el.playersList.appendChild(li);
     });
 
+    var adultOn = isAdultEnabled();
     var secs = typeof snapshot.roundSeconds === "number" ? snapshot.roundSeconds : 30;
     var level = snapshot.level || "mezcla";
     var levelMeta = window.HDP_CARDS.LEVELS[level] || window.HDP_CARDS.LEVELS.mezcla;
@@ -322,8 +334,16 @@
     if (el.levelGroup) {
       var levelBtns = el.levelGroup.querySelectorAll(".seg-btn");
       for (var li = 0; li < levelBtns.length; li++) {
-        levelBtns[li].setAttribute("aria-checked", levelBtns[li].dataset.level === level ? "true" : "false");
+        var btnLevel = levelBtns[li].dataset.level;
+        var blocked = !adultOn && ADULT_LEVELS.indexOf(btnLevel) !== -1;
+        levelBtns[li].hidden = blocked;
+        levelBtns[li].disabled = blocked;
+        levelBtns[li].setAttribute("aria-checked", !blocked && btnLevel === level ? "true" : "false");
       }
+    }
+    if (el.adultLevelNote) el.adultLevelNote.hidden = adultOn;
+    if (el.adultHubLink) {
+      el.adultHubLink.setAttribute("href", window.location.protocol === "file:" ? "../index.html" : "../");
     }
 
     el.lobbyHost.hidden = !snapshot.you.isHost;
@@ -634,9 +654,14 @@
     if (el.exitInviteBtn) el.exitInviteBtn.disabled = joining;
   }
 
+  function syncHomeAdultUI() {
+    if (!el.homeLead) return;
+    el.homeLead.textContent = isAdultEnabled() ? HOME_LEAD_ADULT : HOME_LEAD_SAFE;
+  }
+
   function startHost(name) {
     HDP_BACKEND.reset();
-    HDP_BACKEND.create(name)
+    HDP_BACKEND.create(name, { level: isAdultEnabled() ? "mezcla" : "clasico" })
       .then(function (data) {
         session = { code: data.code, token: data.token };
         saveSession();
@@ -847,7 +872,9 @@
     var levelSegBtns = el.levelGroup.querySelectorAll(".seg-btn");
     for (var li = 0; li < levelSegBtns.length; li++) {
       levelSegBtns[li].addEventListener("click", function () {
-        authed("/api/settings", { level: this.dataset.level }).catch(function (e) { toast(e.message, "error"); });
+        var lvl = this.dataset.level;
+        if (!isAdultEnabled() && ADULT_LEVELS.indexOf(lvl) !== -1) return;
+        authed("/api/settings", { level: lvl }).catch(function (e) { toast(e.message, "error"); });
       });
     }
   }
@@ -912,11 +939,18 @@
   } catch (e) {}
 
   function showInitialHome() {
+    syncHomeAdultUI();
     show("home");
     if (homeMode === "invite" && el.nameInput && !el.nameInput.value) {
       el.nameInput.focus();
     }
   }
+
+  syncHomeAdultUI();
+  window.addEventListener("pageshow", function () {
+    syncHomeAdultUI();
+    if (snapshot && snapshot.phase === "lobby") renderLobby();
+  });
 
   loadSession();
   if (session) {

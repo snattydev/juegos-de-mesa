@@ -26,13 +26,13 @@ El repo también es público: lo que se commitea se ve en GitHub.
 
 ## Convenciones
 
-Cada juego vive en su carpeta y comparte catálogo, tema y navegación desde `shared/` (`games.js`, `theme.js`, `chrome.css`, `chrome.js`): `index.html`, `assets/app.js`, `assets/styles.css`, `data/*.js`, `test/game.test.js`, `README.md` y `AGENTS.md`. Sin dependencias, sin build, sin cuentas, sin métricas. Los textos de interfaz van en español rioplatense.
+Cada juego vive en su carpeta y comparte catálogo, tema, filtro y navegación desde `shared/` (`games.js`, `theme.js`, `adult.js`, `chrome.css`, `chrome.js`): `index.html`, `assets/app.js`, `assets/styles.css`, `data/*.js`, `test/game.test.js`, `README.md` y `AGENTS.md`. Sin dependencias, sin build, sin cuentas, sin métricas. Los textos de interfaz van en español rioplatense.
 
 Para desarrollar, vibecodear o sumar un juego nuevo, mirá [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) y [CLAUDE.md](CLAUDE.md).
 
 HDP juega entre varios celulares sin servidor: el que crea la sala hace de mesa y el resto se conecta con un código. Funciona en la misma red o a distancia, mientras el código se pueda pasar por mensaje.
 
-Humor adulto: HDP, Yo Nunca, La Botella y ¿Quién es más probable? suben el tono en sus niveles más altos, con insinuación y sin explicitud. Después de las doce es el único que avisa que es para adultos, y lo hace en la intro del índice antes de entrar. Se juega con reglas de la casa: todo es oferta, se puede pasar y hay palabra de corte.
+Humor adulto: el selector principal incluye un filtro «Modo +18» desactivado por defecto, con aviso previo al activarlo. Mientras está apagado se ocultan Después de las doce y los niveles más atrevidos o de humor negro en HDP, Yo Nunca, La Botella y ¿Quién es más probable?. Se juega con reglas de la casa: todo es oferta, se puede pasar y hay palabra de corte.
 
 ## Desarrollo local y chequeos
 

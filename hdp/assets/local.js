@@ -156,8 +156,8 @@ var HDP_BACKEND = (function () {
     }
   }
 
-  function hostCreate(name) {
-    const created = ENGINE.createRoom(name);
+  function hostCreate(name, options) {
+    const created = ENGINE.createRoom(name, options);
     state.role = "host";
     state.room = created.room;
     state.hostToken = created.token;
@@ -295,8 +295,8 @@ var HDP_BACKEND = (function () {
       return state.token;
     },
 
-    create: function (name) {
-      return Promise.resolve(hostCreate(String(name || "").trim()));
+    create: function (name, options) {
+      return Promise.resolve(hostCreate(String(name || "").trim(), options));
     },
 
     join: function (roomCode, name) {

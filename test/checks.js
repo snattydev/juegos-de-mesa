@@ -70,6 +70,7 @@ const ROOT_FILES = [
   ".editorconfig",
   "shared/games.js",
   "shared/theme.js",
+  "shared/adult.js",
   "shared/chrome.css",
   "shared/chrome.js",
   "scripts/serve.js",
@@ -107,6 +108,7 @@ const htmlIndice = leer(path.join(ROOT, "index.html"));
 ok(/<html[^>]*\blang="es-AR"/.test(htmlIndice), 'index.html declara lang="es-AR"');
 ok(/<html[^>]*\bdata-page="hub"/.test(htmlIndice), 'index.html declara data-page="hub"');
 ok(htmlIndice.includes("shared/theme.js"), "index.html carga shared/theme.js");
+ok(htmlIndice.includes("shared/adult.js"), "index.html carga shared/adult.js");
 ok(htmlIndice.includes("shared/chrome.css"), "index.html carga shared/chrome.css");
 ok(htmlIndice.includes("shared/games.js"), "index.html carga shared/games.js");
 ok(htmlIndice.includes("shared/chrome.js"), "index.html carga shared/chrome.js");
@@ -114,7 +116,11 @@ ok(htmlIndice.includes("manifest.webmanifest"), "index.html incluye manifest.web
 ok(htmlIndice.includes("shared/icons/apple-touch-icon.png"), "index.html incluye shared/icons/apple-touch-icon.png");
 ok(htmlIndice.includes('id="gamesGrid"'), "index.html declara #gamesGrid");
 ok(htmlIndice.includes('id="introDialog"'), "index.html declara #introDialog");
+ok(htmlIndice.includes('id="adultToggle"'), "index.html declara #adultToggle");
+ok(htmlIndice.includes('id="adultDialog"'), "index.html declara #adultDialog");
 ok(htmlIndice.includes(CREDIT_HTML), "index.html tiene el footer credit exacto");
+
+const ADULT_GATED_GAMES = new Set(["botella", "yo-nunca", "mas-probable", "despues-de-las-doce", "hdp"]);
 
 for (const juego of JUEGOS) {
   const dir = path.join(ROOT, juego.slug);
@@ -132,6 +138,9 @@ for (const juego of JUEGOS) {
 
   ok(html.includes("../shared/chrome.css"), `${juego.slug}: carga ../shared/chrome.css`);
   ok(html.includes("../shared/chrome.js"), `${juego.slug}: carga ../shared/chrome.js`);
+  if (ADULT_GATED_GAMES.has(juego.slug)) {
+    ok(html.includes("../shared/adult.js"), `${juego.slug}: carga ../shared/adult.js`);
+  }
 
   if (juego.darkOnly) {
     ok(

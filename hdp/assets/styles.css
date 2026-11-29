@@ -177,6 +177,26 @@ button { font-family: inherit; color: inherit; }
   grid-template-columns: repeat(4, 1fr);
 }
 
+#levelGroup {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.adult-note {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.adult-note a {
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
 .seg-btn {
   border: none;
   border-radius: 12px;

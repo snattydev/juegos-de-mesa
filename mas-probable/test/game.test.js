@@ -95,6 +95,13 @@ test("buildPrompts devuelve 45 por nivel y 135 para Mezcla", () => {
   assert.equal(logic.buildPrompts(PROMPTS, "mezcla").length, 135);
 });
 
+test("buildPrompts en Mezcla excluye picante cuando includeAdult es false", () => {
+  const filtered = logic.buildPrompts(PROMPTS, "mezcla", { includeAdult: false });
+  const picanteSet = new Set(PROMPTS.picante.prompts);
+  assert.equal(filtered.length, 90);
+  assert.ok(filtered.every((prompt) => !picanteSet.has(prompt)));
+});
+
 test("createDeck devuelve las 45 consignas mezcladas sin mutar el original", () => {
   const prompts = logic.buildPrompts(PROMPTS, "suave");
   const original = prompts.slice();

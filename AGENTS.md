@@ -10,6 +10,7 @@ Sitio estático con nueve juegos de mesa para juntadas, pensado para celular y e
 - [shared/](shared/):
   - [shared/games.js](shared/games.js): catálogo único (`window.JUEGOS_CATALOG`) y helpers de rutas `resolveGameHref` / `resolveHubHref` compatibles con `file://` y HTTP.
   - [shared/theme.js](shared/theme.js): script síncrono para `<head>` que sincroniza `juegos-theme` en `localStorage` antes del primer paint (soporta `data-theme-mode="dark-only"`).
+  - [shared/adult.js](shared/adult.js): script síncrono para `<head>` que sincroniza el filtro `+18` (`juegos-adult-mode` en `localStorage`, desactivado por defecto) entre el índice y los juegos con contenido adulto.
   - [shared/chrome.css](shared/chrome.css) y [shared/chrome.js](shared/chrome.js): montan `.theme-toggle` y `.hub-fab` + `#hubDialog`, ocultan el chrome flotante durante partidas activas y manejan el cierre por backdrop.
 - `<slug>/`: cada juego vive aislado en su carpeta con la misma estructura:
   - `index.html`, `README.md`, `AGENTS.md`
@@ -34,7 +35,7 @@ Sitio estático con nueve juegos de mesa para juntadas, pensado para celular y e
    - Footer exacto en la pantalla inicial: `<p class="credit">Proyecto hobby hecho con amor por <strong>snatty</strong>.</p>`.
    - Guardá `keydown` globales (como `Escape`) con `if (document.querySelector("dialog[open]")) return;` (o `JuegosChrome.hasOpenDialog()`) para que cerrar `#hubDialog` o `#howDialog` no cierre la partida.
 5. **Temas claro y oscuro:** definí todos los colores como variables CSS en `:root` y `:root[data-theme="dark"]` (a menos que sea `dark-only`). Si tu fondo no usa `#F6F1E9`/`#12110F`, agregá `data-light` y `data-dark` en `<meta name="theme-color">`.
-6. **Contenido adulto:** las etiquetas de intensidad nunca llevan `+18` ni rango etario; el único juego marcado para adultos es `despues-de-las-doce` en la intro del índice y sus reglas de la casa.
+6. **Contenido adulto:** las etiquetas de intensidad nunca llevan `+18` ni rango etario. El índice ofrece el toggle «Modo +18» (desactivado por defecto, con aviso previo en `#adultDialog`); mientras está apagado se ocultan `despues-de-las-doce` (marcado `adultOnly: true` y con bloqueo `#adultGateDialog` al entrar directo) y los niveles adultos de `botella`, `yo-nunca`, `mas-probable` y `hdp`.
 
 ## Checklist para agregar un juego nuevo
 

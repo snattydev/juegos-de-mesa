@@ -99,7 +99,9 @@
   /* Sala                                                                */
   /* ------------------------------------------------------------------ */
 
-  function createRoom(hostName) {
+  function createRoom(hostName, options) {
+    const opts = options && typeof options === "object" ? options : {};
+    const initialLevel = LEVEL_IDS.includes(opts.level) ? opts.level : DEFAULT_LEVEL;
     const token = newToken();
     const room = {
       code: newRoomCode(null),
@@ -109,7 +111,7 @@
       phase: "lobby",
       targetScore: DEFAULT_TARGET,
       roundSeconds: DEFAULT_ROUND_SECONDS,
-      level: DEFAULT_LEVEL,
+      level: initialLevel,
       roundEndsAt: null,
       timedOut: false,
       round: 0,

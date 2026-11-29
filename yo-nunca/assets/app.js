@@ -98,7 +98,33 @@
   const setupPlayers = document.getElementById("setupPlayers");
   const emptyNote = document.getElementById("emptyNote");
   const levelSeg = document.getElementById("levelSeg");
+  const adultLevelNote = document.getElementById("adultLevelNote");
+  const adultHubLink = document.getElementById("adultHubLink");
   const livesSeg = document.getElementById("livesSeg");
+
+  const ADULT_LEVELS = ["picante"];
+
+  function isAdultEnabled() {
+    return window.JuegosAdult && typeof window.JuegosAdult.isEnabled === "function"
+      ? window.JuegosAdult.isEnabled()
+      : false;
+  }
+
+  function allowedLevels() {
+    if (window.JuegosAdult && typeof window.JuegosAdult.filterLevels === "function") {
+      return window.JuegosAdult.filterLevels(LEVELS, ADULT_LEVELS);
+    }
+    return isAdultEnabled()
+      ? LEVELS.slice()
+      : LEVELS.filter(function (level) { return ADULT_LEVELS.indexOf(level) === -1; });
+  }
+
+  function clampIntensity(level) {
+    if (window.JuegosAdult && typeof window.JuegosAdult.resolveLevel === "function") {
+      return window.JuegosAdult.resolveLevel(level, "suave", ADULT_LEVELS);
+    }
+    return allowedLevels().indexOf(level) !== -1 ? level : "suave";
+  }
   const startBtn = document.getElementById("startBtn");
   const startNote = document.getElementById("startNote");
   const howBtn = document.getElementById("howBtn");
@@ -191,7 +217,7 @@
       try {
         const settings = JSON.parse(rawSettings);
         if (LEVELS.indexOf(settings.intensity) !== -1) {
-          state.intensity = settings.intensity;
+          state.intensity = clampIntensity(settings.intensity);
         }
         if (Number.isInteger(settings.lives) && settings.lives >= MIN_LIVES && settings.lives <= MAX_LIVES) {
           state.lives = settings.lives;
@@ -309,9 +335,20 @@
       startNote.textContent = "Sumá al menos dos jugadores para empezar.";
     }
 
+    const adultOn = isAdultEnabled();
+    state.intensity = clampIntensity(state.intensity);
+
     Array.prototype.forEach.call(levelSeg.querySelectorAll("[data-level]"), function (button) {
-      button.setAttribute("aria-pressed", button.dataset.level === state.intensity ? "true" : "false");
+      const blocked = !adultOn && ADULT_LEVELS.indexOf(button.dataset.level) !== -1;
+      button.hidden = blocked;
+      button.disabled = blocked;
+      button.setAttribute("aria-pressed", !blocked && button.dataset.level === state.intensity ? "true" : "false");
     });
+
+    if (adultLevelNote) adultLevelNote.hidden = adultOn;
+    if (adultHubLink) {
+      adultHubLink.setAttribute("href", window.location.protocol === "file:" ? "../index.html" : "../");
+    }
 
     Array.prototype.forEach.call(livesSeg.querySelectorAll("[data-lives]"), function (button) {
       button.setAttribute("aria-pressed", Number(button.dataset.lives) === state.lives ? "true" : "false");
@@ -351,7 +388,7 @@
   }
 
   function setIntensity(level) {
-    if (LEVELS.indexOf(level) === -1) return;
+    if (allowedLevels().indexOf(level) === -1) return;
     state.intensity = level;
     persistSettings();
     renderSetup();
@@ -646,6 +683,20 @@
   loadStored();
   renderSetup();
   showView("setup");
+
+  window.addEventListener("pageshow", function () {
+    const rawSettings = readStore(STORE_SETTINGS);
+    if (rawSettings) {
+      try {
+        const settings = JSON.parse(rawSettings);
+        if (LEVELS.indexOf(settings.intensity) !== -1) {
+          state.intensity = settings.intensity;
+        }
+      } catch (error) {}
+    }
+    state.intensity = clampIntensity(state.intensity);
+    renderSetup();
+  });
 
   playerForm.addEventListener("submit", function (event) {
     event.preventDefault();
