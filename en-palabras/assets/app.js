@@ -18,16 +18,15 @@
   function buildDeck(decks, key, random) {
     if (!decks || typeof decks !== "object") return [];
     if (key === "todas") {
-      const all = [];
-      Object.keys(decks).forEach((deckKey) => {
+      return Object.keys(decks)
+        .sort((a, b) => decks[a].level - decks[b].level)
+        .flatMap((deckKey) => {
         const entry = decks[deckKey];
-        if (entry && Array.isArray(entry.questions)) {
-          entry.questions.forEach((text) => {
-            all.push({ cat: deckKey, text: text });
-          });
-        }
+        if (!entry || !Array.isArray(entry.questions)) return [];
+        return shuffle(entry.questions, random)
+          .slice(0, MAX_ALL_CARDS / Object.keys(decks).length)
+          .map((text) => ({ cat: deckKey, text: text }));
       });
-      return shuffle(all, random).slice(0, MAX_ALL_CARDS);
     }
     const deck = decks[key];
     if (!deck || !Array.isArray(deck.questions)) return [];
@@ -51,10 +50,15 @@
   const DECK_META = { todas: { label: "Todos los mazos", color: "#1B1917" } };
 
   Object.keys(DECKS).forEach((key) => {
-    DECK_META[key] = { label: DECKS[key].label, color: DECKS[key].color };
+    DECK_META[key] = {
+      level: DECKS[key].level,
+      label: DECKS[key].label,
+      hint: DECKS[key].hint,
+      color: DECKS[key].color
+    };
   });
 
-  const DECK_ORDER = Object.keys(DECKS);
+  const DECK_ORDER = Object.keys(DECKS).sort((a, b) => DECK_META[a].level - DECK_META[b].level);
 
 const state = {
   deck: "todas",
@@ -94,14 +98,25 @@ function buildChips() {
     chip.className = "chip";
     chip.style.setProperty("--c", meta.color);
 
-    const dot = document.createElement("span");
-    dot.className = "dot";
+    const heading = document.createElement("span");
+    heading.className = "chip-heading";
+
+    const level = document.createElement("span");
+    level.className = "chip-level";
+    level.textContent = "Nivel " + meta.level;
 
     const label = document.createElement("span");
+    label.className = "chip-label";
     label.textContent = meta.label;
 
-    chip.appendChild(dot);
-    chip.appendChild(label);
+    const hint = document.createElement("span");
+    hint.className = "chip-hint";
+    hint.textContent = meta.hint;
+
+    heading.appendChild(level);
+    heading.appendChild(label);
+    chip.appendChild(heading);
+    chip.appendChild(hint);
     chip.addEventListener("click", () => startDeck(key));
     deckChips.appendChild(chip);
   });
@@ -145,7 +160,7 @@ function renderCard(card) {
   cardEl.hidden = false;
 
   cardEl.style.setProperty("--cat", meta.color);
-  cardCategory.textContent = meta.label;
+  cardCategory.textContent = "Nivel " + meta.level + " · " + meta.label;
   cardQuestion.textContent = card.text;
   cardCount.textContent = "Carta " + state.drawn + " de " + state.total;
   gameDeck.textContent = state.deck === "todas" ? DECK_META.todas.label : DECK_META[state.deck].label;

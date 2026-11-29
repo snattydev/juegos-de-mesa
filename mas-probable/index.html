@@ -47,6 +47,17 @@
         <p class="players-hint" id="playersHint">Anotá de 3 a 12. El orden de la lista es el orden en que se pasa el celular.</p>
       </section>
 
+      <section class="levels" aria-labelledby="levelLabel">
+        <h2 class="section-label" id="levelLabel">Intensidad</h2>
+        <div class="segmented" id="levelGroup" role="radiogroup" aria-labelledby="levelLabel">
+          <button class="seg-btn is-selected" type="button" data-level="suave" role="radio" aria-checked="true">Suave</button>
+          <button class="seg-btn" type="button" data-level="media" role="radio" aria-checked="false">Media</button>
+          <button class="seg-btn" type="button" data-level="picante" role="radio" aria-checked="false">Picante</button>
+          <button class="seg-btn" type="button" data-level="mezcla" role="radio" aria-checked="false">Mezcla</button>
+        </div>
+        <p class="level-hint" id="levelHint">Manías, colgadas y costumbres de todos los días.</p>
+      </section>
+
       <div class="setup-actions">
         <button class="btn btn-primary btn-xl" id="startBtn" type="button" disabled>Empezar</button>
         <p class="start-hint" id="startHint" aria-live="polite">Faltan 3 jugadores.</p>
@@ -66,7 +77,7 @@
         </button>
         <div class="topbar-meta">
           <span class="round-label" id="roundLabel">Ronda 1</span>
-          <span class="round-sub" id="roundSub">Quedan 100 consignas</span>
+          <span class="round-sub" id="roundSub">Quedan 45 consignas</span>
         </div>
         <button class="icon-btn" id="rankingBtn" type="button" aria-label="Ver el ranking acumulado">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -172,10 +183,11 @@
 
   <!-- HOW TO PLAY -->
   <dialog id="howDialog">
-    <h2 class="dialog-title">Cómo se juega</h2>
-    <ol class="steps">
-      <li><strong>Anotá a los jugadores.</strong> De 3 a 12. La lista queda guardada para la próxima juntada.</li>
-      <li><strong>Lean la consigna en voz alta.</strong> Todos piensan lo mismo: ¿quién es más probable que…?</li>
+      <h2 class="dialog-title">Cómo se juega</h2>
+      <ol class="steps">
+        <li><strong>Anotá a los jugadores.</strong> De 3 a 12. La lista queda guardada para la próxima juntada.</li>
+        <li><strong>Elegí la intensidad.</strong> Suave, Media, Picante o Mezcla, con las tres opciones en el mismo mazo.</li>
+        <li><strong>Lean la consigna en voz alta.</strong> Todos piensan lo mismo: ¿quién es más probable que…?</li>
       <li><strong>El celular va de mano en mano.</strong> Cada uno toca un nombre en secreto y confirma. La pantalla de "pasale el celular" tapa la elección anterior.</li>
       <li><strong>Se revelan los votos.</strong> El más votado se lleva la ronda y suma en el ranking acumulado.</li>
     </ol>

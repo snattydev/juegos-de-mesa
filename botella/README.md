@@ -7,11 +7,17 @@ Sitio estático. Se abre `index.html` con doble clic o se sirve la carpeta. No h
 ## Cómo se juega
 
 1. **Cargá los nombres.** De 2 a 12 personas. Quedan guardados en el dispositivo (localStorage) para la próxima.
-2. **Elegí la intensidad.** Suave (conocer al otro), Media (gustos, costumbres y algo de vergüenza) o Picante (para cuando ya hay confianza).
+2. **Elegí la intensidad.** Suave (rompehielos y anécdotas para arrancar), Media (confesiones, papelones y algo de vergüenza) o Picante (deseo y tensión, sin ponerse gráfico).
 3. **Girá.** La rueda da varias vueltas y frena justo en un sector. Vibra en el celular si el navegador lo permite.
 4. **Respondé en voz alta.** Después podés pedir otra pregunta o girar de nuevo. Cada mazo tiene 45 preguntas y no se repiten hasta agotarlo.
 
-Son tres mazos de 45 preguntas, uno por intensidad.
+Son tres mazos de 45 preguntas, uno por intensidad: 135 preguntas en total, todas distintas entre sí.
+
+| Intensidad | Qué esperar | Color |
+| --- | --- | --- |
+| Suave | Rompehielos, anécdotas y risas tranqui para arrancar. | `#5C6B50` |
+| Media | Verdades incómodas, chamuyos, papelones y algo de vergüenza. | `#8A5A1E` |
+| Picante | Confesiones atrevidas, deseo y tensión, sin ponerse gráfico. | `#93301F` |
 
 ## Estructura
 
@@ -35,7 +41,7 @@ botella/
 node test/game.test.js
 ```
 
-Valida que cada mazo tiene 45 preguntas, que no hay repetidas dentro ni entre mazos, que `pickSector` devuelve índices válidos para 2 a 12 jugadores y que la rotación calculada deja el sector elegido exactamente bajo el puntero.
+Valida que cada mazo tiene 45 preguntas (135 únicas en total, sin repetidas dentro ni entre mazos), que cada intensidad trae `label`, `hint` y `color`, que las preguntas arrancan con `¿` o mayúscula, cierran con `?`, no superan los 110 caracteres y no tienen placeholders ni emojis. También cubre la rueda: `pickSector` devuelve índices válidos para 2 a 12 jugadores y la rotación calculada deja el sector elegido exactamente bajo el puntero.
 
 ## Detalles de implementación
 

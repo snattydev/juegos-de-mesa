@@ -29,10 +29,22 @@ const INTENSITIES = Object.keys(data.intensities);
 const TYPES = Object.keys(data.types);
 const AUDIENCES = Object.keys(data.audiences);
 
+// Normaliza para comparar: minúsculas, sin acentos ni puntuación.
+function normalize(text) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9ñ ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // 1. Total exacto
 check("216 cartas en total", cards.length === 216, "hay " + cards.length);
 
-// 2. Por intensidad: 72 cartas, 24 por tipo, audiences mínimas
+// 2. Por intensidad: 72 cartas, 24 por tipo, y 8 por audiencia en cada
+//    combinación (intensidad, tipo) — 8 + 8 + 8 = 24.
 INTENSITIES.forEach((intensity) => {
   const byIntensity = cards.filter((c) => c.intensity === intensity);
   check(
@@ -42,28 +54,30 @@ INTENSITIES.forEach((intensity) => {
   );
 
   TYPES.forEach((type) => {
-    const n = byIntensity.filter((c) => c.type === type).length;
-    check(intensity + "/" + type + " tiene 24", n === 24, "hay " + n);
-  });
+    const bucket = byIntensity.filter((c) => c.type === type);
+    check(intensity + "/" + type + " tiene 24", bucket.length === 24, "hay " + bucket.length);
 
-  const solo = byIntensity.filter((c) => c.audience === "solo").length;
-  const grupo = byIntensity.filter((c) => c.audience === "grupo").length;
-  const ambos = byIntensity.filter((c) => c.audience === "ambos").length;
-  check(intensity + " tiene >=16 solo", solo >= 16, "hay " + solo);
-  check(intensity + " tiene >=16 grupo", grupo >= 16, "hay " + grupo);
-  check(intensity + " tiene >=12 ambos", ambos >= 12, "hay " + ambos);
+    AUDIENCES.forEach((audience) => {
+      const n = bucket.filter((c) => c.audience === audience).length;
+      check(
+        intensity + "/" + type + "/" + audience + " tiene 8",
+        n === 8,
+        "hay " + n
+      );
+    });
+  });
 });
 
-// 3. Cero duplicados exactos de texto
-const texts = cards.map((c) => c.text);
-const seen = new Set();
+// 3. Cero duplicados normalizados (minúsculas, sin acentos ni puntuación)
+const seen = new Map();
 const dups = new Set();
-texts.forEach((t) => {
-  if (seen.has(t)) dups.add(t);
-  seen.add(t);
+cards.forEach((c) => {
+  const key = normalize(c.text);
+  if (seen.has(key)) dups.add(c.text);
+  seen.set(key, c.text);
 });
 check(
-  "cero duplicados de texto",
+  "cero duplicados normalizados de texto",
   dups.size === 0,
   dups.size > 0 ? "duplicados: " + Array.from(dups).join(" | ") : ""
 );
@@ -85,7 +99,13 @@ check("campos válidos y texto no vacío en todas", badField === 0, badField + "
 const withPlaceholder = cards.filter((c) => c.text.indexOf("{") !== -1 || c.text.indexOf("}") !== -1).length;
 check("sin plantillas con placeholders", withPlaceholder === 0);
 
-// 6. El filtro por modo nunca deja un mazo vacío
+// 6. Topes de cliché en todo el mazo
+const fantasiaCount = cards.filter((c) => normalize(c.text).includes("fantasia")).length;
+const alOidoCount = cards.filter((c) => normalize(c.text).includes("al oido")).length;
+check("«fantasía» aparece 12 veces o menos", fantasiaCount <= 12, "aparece " + fantasiaCount);
+check("«al oído» aparece 10 veces o menos", alOidoCount <= 10, "aparece " + alOidoCount);
+
+// 7. El filtro por modo nunca deja un mazo vacío
 INTENSITIES.forEach((intensity) => {
   ["duo", "group"].forEach((mode) => {
     const allowed = mode === "duo" ? { solo: true, ambos: true } : { grupo: true, ambos: true };
@@ -98,8 +118,9 @@ INTENSITIES.forEach((intensity) => {
   });
 });
 
-// 7. Hay una carta final por intensidad, y habla en el idioma del modo:
-//    la versión de pareja no puede mandar a "elegir a alguien del grupo".
+// 8. Hay una carta final por intensidad, y habla en el idioma del modo:
+//    la versión de pareja no puede mandar a "elegir a alguien del grupo",
+//    y la versión de grupo no puede ser el mismo texto que la de pareja.
 INTENSITIES.forEach((intensity) => {
   const final = finalCards[intensity];
   check("carta final para " + intensity, Boolean(final), final ? "" : "falta");
@@ -113,19 +134,26 @@ INTENSITIES.forEach((intensity) => {
   });
 
   const solo = (final && final.solo) || "";
+  const grupo = (final && final.grupo) || "";
   check(
     "carta final " + intensity + "/solo no manda a elegir a nadie",
     !/eleg[ií] a alguien|del grupo|de la ronda/i.test(solo),
     solo ? "dice: " + solo : ""
   );
+  check(
+    "carta final " + intensity + " distingue pareja de grupo",
+    solo !== grupo,
+    solo === grupo ? "son iguales: " + solo : ""
+  );
 });
 
-// 8. Ninguna carta elegible en pareja puede pedir una dinámica de grupo.
-//    Mismo criterio que la carta final, ahora para todo el mazo: "elegí a
-//    alguien", "la persona que elijas", "preguntale a alguien", "alguien de
-//    acá" o "a quien más te atrae" necesitan tres personas o más.
+// 9. Ninguna carta elegible en pareja puede pedir una dinámica de grupo.
+//    "elegí a alguien", "la persona que elijas", "preguntale a alguien",
+//    "alguien de acá", "de esta mesa", "de la ronda", "la persona de al
+//    lado", "alguien presente" o "a quien más te atrae" necesitan tres
+//    personas o más.
 const groupMechanics =
-  /eleg[ií] a alguien|persona que elijas|preguntale a alguien|alguien de ac[áa]|a qui[eé]n m[áa]s te atrae|alguien del grupo/i;
+  /eleg[ií] a alguien|persona que elijas|preguntale a alguien|alguien de ac[áa]|a qui[eé]n m[áa]s te atrae|alguien del grupo|de esta mesa|de la ronda|persona de al lado|alguien presente/i;
 
 ["solo", "ambos"].forEach((audience) => {
   const leaked = cards.filter((c) => c.audience === audience && groupMechanics.test(c.text));
@@ -136,7 +164,19 @@ const groupMechanics =
   );
 });
 
-// 9. Lógica pura (DESPUES_LOGIC)
+// 10. Las cartas de grupo sí piden interacción con el grupo.
+["grupo"].forEach((audience) => {
+  const withoutGroup = cards.filter(
+    (c) => c.audience === audience && !/alguien|grupo|cada uno|entre ustedes|delante de todos/i.test(c.text)
+  );
+  check(
+    "cartas " + audience + " mencionan al grupo",
+    withoutGroup.length === 0,
+    withoutGroup.map((c) => c.text).join(" | ")
+  );
+});
+
+// 11. Lógica pura (DESPUES_LOGIC)
 check("DESPUES_LOGIC expone funciones puras", Boolean(logic && typeof logic.filterCards === "function"));
 
 INTENSITIES.forEach((intensity) => {

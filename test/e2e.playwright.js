@@ -455,6 +455,196 @@ async function run() {
         await g2Ctx.close();
       }
     });
+
+    await test("hdp: selector de nivel en lobby sincroniza con invitados y filtra el mazo", async () => {
+      const hdpCards = require(path.join(ROOT, "hdp", "data", "cards.js"));
+      const picanteBlacks = new Set(
+        hdpCards.BLACK.filter((c) => c.level === "picante").map((c) => c.text.replace(/___\.?\s*$/, "___"))
+      );
+      const picanteWhites = new Set(
+        hdpCards.WHITE.filter((c) => c.level === "picante").map((c) => c.text)
+      );
+
+      const makeMobileContext = async () => {
+        const ctx = await browser.newContext(MOBILE_CONTEXT);
+        await ctx.addInitScript((url) => {
+          window.HDP_SIGNAL_URL = url;
+        }, baseUrl + "/__signal__");
+        return ctx;
+      };
+
+      const hostCtx = await makeMobileContext();
+      const g1Ctx = await makeMobileContext();
+      const g2Ctx = await makeMobileContext();
+
+      try {
+        const hostPage = await hostCtx.newPage();
+        const g1Page = await g1Ctx.newPage();
+        const g2Page = await g2Ctx.newPage();
+
+        await hostPage.goto(baseUrl + "/hdp/", { waitUntil: "domcontentloaded" });
+        await hostPage.fill("#nameInput", "Sofi");
+        await hostPage.click("#homeSubmitBtn");
+        await hostPage.locator("#viewLobby").waitFor({ state: "visible" });
+        const roomCode = (await hostPage.locator("#roomCodeValue").textContent()).trim();
+
+        await g1Page.goto(baseUrl + "/hdp/?sala=" + roomCode, { waitUntil: "domcontentloaded" });
+        await g1Page.fill("#nameInput", "Mateo");
+        await g1Page.click("#homeSubmitBtn");
+
+        await g2Page.goto(baseUrl + "/hdp/?sala=" + roomCode, { waitUntil: "domcontentloaded" });
+        await g2Page.fill("#nameInput", "Luli");
+        await g2Page.click("#homeSubmitBtn");
+
+        await hostPage.waitForFunction(
+          () => document.getElementById("playerCount")?.textContent === "3",
+          null,
+          { timeout: 12000 }
+        );
+        await Promise.all([
+          g1Page.locator("#viewLobby").waitFor({ state: "visible", timeout: 12000 }),
+          g2Page.locator("#viewLobby").waitFor({ state: "visible", timeout: 12000 }),
+        ]);
+
+        // Host cambia el nivel del mazo a Picante y se sincroniza en #lobbyRules de invitados.
+        await hostPage.click('#levelGroup .seg-btn[data-level="picante"]');
+        await hostPage.waitForFunction(
+          () =>
+            document
+              .querySelector('#levelGroup .seg-btn[data-level="picante"]')
+              ?.getAttribute("aria-checked") === "true"
+        );
+        await Promise.all([
+          hostPage.waitForFunction(() =>
+            document.getElementById("lobbyRules")?.textContent.includes("Picante")
+          ),
+          g1Page.waitForFunction(() =>
+            document.getElementById("lobbyRules")?.textContent.includes("Picante")
+          ),
+        ]);
+
+        await hostPage.click("#startBtn");
+        await Promise.all([
+          hostPage.locator("#viewJudge").waitFor({ state: "visible" }),
+          g1Page.locator("#viewRound").waitFor({ state: "visible" }),
+          g2Page.locator("#viewRound").waitFor({ state: "visible" }),
+        ]);
+
+        // Verifica que la carta negra y las 10 cartas blancas repartidas pertenecen a picante.
+        const blackNormalized = await g1Page.evaluate(() => {
+          const clone = document.getElementById("blackCard").cloneNode(true);
+          clone.querySelectorAll(".blank").forEach((b) => b.replaceWith("___"));
+          return clone.textContent.trim();
+        });
+        assert.ok(picanteBlacks.has(blackNormalized), `carta negra fuera de picante: ${blackNormalized}`);
+
+        const g1HandTexts = await g1Page.evaluate(() =>
+          [...document.querySelectorAll("#hand .white-card .card-body")].map((el) =>
+            el.textContent.trim()
+          )
+        );
+        assert.equal(g1HandTexts.length, 10);
+        for (const text of g1HandTexts) {
+          assert.ok(picanteWhites.has(text), `carta blanca fuera de picante: ${text}`);
+        }
+      } finally {
+        await hostCtx.close();
+        await g1Ctx.close();
+        await g2Ctx.close();
+      }
+    });
+
+    await test("juegos: selector de niveles y arranque limpio en los 8 juegos restantes", async () => {
+      const context = await browser.newContext(MOBILE_CONTEXT);
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") errors.push(msg.text());
+      });
+
+      try {
+        // 1. ¿Quién es más probable?
+        await page.goto(baseUrl + "/mas-probable/", { waitUntil: "domcontentloaded" });
+        await page.click('#levelGroup [data-level="picante"]');
+        for (const name of ["Ana", "Beto", "Caro"]) {
+          await page.fill("#playerInput", name);
+          await page.click("#addBtn");
+        }
+        await page.click("#startBtn");
+        await page.locator("#viewRound").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#roundLabel").textContent()).includes("Picante"));
+
+        // 2. El Incomodómetro
+        await page.goto(baseUrl + "/incomodometro/", { waitUntil: "domcontentloaded" });
+        await page.click('#levelGroup [data-level="extremo"]');
+        for (const name of ["Ana", "Beto", "Caro"]) {
+          await page.fill("#playerInput", name);
+          await page.click("#addBtn");
+        }
+        await page.click("#startBtn");
+        await page.locator("#viewRound").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#roundLabel").textContent()).includes("Al límite"));
+
+        // 3. Charadas
+        await page.goto(baseUrl + "/charadas/", { waitUntil: "domcontentloaded" });
+        await page.click('#diffGroup [data-difficulty="dificil"]');
+        await page.click("#startBtn");
+        await page.locator("#viewPlay").waitFor({ state: "visible" });
+        assert.equal(
+          await page.locator('#diffGroup [data-difficulty="dificil"]').getAttribute("aria-checked"),
+          "true"
+        );
+
+        // 4. Ahorcado
+        await page.goto(baseUrl + "/ahorcado/", { waitUntil: "domcontentloaded" });
+        await page.click('#diffGroup [data-difficulty="dificil"]');
+        await page.click("#startBtn");
+        await page.locator("#viewGame").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#gameDeck").textContent()).includes("Difícil"));
+
+        // 5. En Palabras
+        await page.goto(baseUrl + "/en-palabras/", { waitUntil: "domcontentloaded" });
+        const epChips = await page.locator("#deckChips .chip").count();
+        assert.equal(epChips, 4);
+        await page.click("#startBtn");
+        await page.locator("#viewGame").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#cardCategory").textContent()).startsWith("Nivel 1"));
+
+        // 6. La Botella
+        await page.goto(baseUrl + "/botella/", { waitUntil: "domcontentloaded" });
+        await page.click('#levelGroup label:has(input[value="picante"])');
+        for (const name of ["Ana", "Beto"]) {
+          await page.fill("#nameInput", name);
+          await page.click("#addBtn");
+        }
+        await page.click("#startBtn");
+        await page.locator("#viewGame").waitFor({ state: "visible" });
+        assert.equal((await page.locator("#levelTag").textContent()).trim(), "Picante");
+
+        // 7. Yo Nunca
+        await page.goto(baseUrl + "/yo-nunca/", { waitUntil: "domcontentloaded" });
+        await page.click('#levelSeg [data-level="picante"]');
+        for (const name of ["Ana", "Beto"]) {
+          await page.fill("#playerInput", name);
+          await page.click("#addPlayerBtn");
+        }
+        await page.click("#startBtn");
+        await page.locator("#viewGame").waitFor({ state: "visible" });
+        assert.equal((await page.locator("#cardLevel").textContent()).trim(), "Picante");
+
+        // 8. Después de las doce
+        await page.goto(baseUrl + "/despues-de-las-doce/", { waitUntil: "domcontentloaded" });
+        await page.click('#intensitySeg [data-intensity="sin-filtro"]');
+        await page.click("#startBtn");
+        await page.locator("#viewGame").waitFor({ state: "visible" });
+        assert.ok((await page.locator("#gameMode").textContent()).includes("Sin filtro"));
+
+        assert.deepEqual(errors, [], `errores de navegador: ${errors.join(" | ")}`);
+      } finally {
+        await context.close();
+      }
+    });
   } finally {
     await browser.close();
     server.close();

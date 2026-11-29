@@ -20,8 +20,20 @@ function normalize(text) {
 }
 
 // Contenido del mazo
-ok("74 cartas negras", Array.isArray(C.BLACK) && C.BLACK.length === 74, String(C.BLACK && C.BLACK.length));
-ok("244 cartas blancas", Array.isArray(C.WHITE) && C.WHITE.length === 244, String(C.WHITE && C.WHITE.length));
+const LEVELS = ["clasico", "picante", "zarpado"];
+ok("120 cartas negras", Array.isArray(C.BLACK) && C.BLACK.length === 120, String(C.BLACK && C.BLACK.length));
+ok("360 cartas blancas", Array.isArray(C.WHITE) && C.WHITE.length === 360, String(C.WHITE && C.WHITE.length));
+ok("metadatos completos de niveles", C.LEVELS &&
+  C.LEVELS.clasico.label === "Clásico" && C.LEVELS.clasico.hint === "Humor argentino ácido y cotidiano, apto para cualquier mesa." &&
+  C.LEVELS.picante.label === "Picante" && C.LEVELS.picante.hint === "Doble sentido, vínculos rotos y humor filoso." &&
+  C.LEVELS.zarpado.label === "Zarpado" && C.LEVELS.zarpado.hint === "Humor negro, absurdo y sin filtro, sin explicitud gráfica." &&
+  C.LEVELS.mezcla.label === "Mezcla" && C.LEVELS.mezcla.hint === "Todas las cartas juntas, de todo un poco." && C.LEVELS.mezcla.mixed === true);
+for (const level of LEVELS) {
+  ok("40 negras de nivel " + level, C.BLACK.filter((card) => card.level === level).length === 40);
+  ok("120 blancas de nivel " + level, C.WHITE.filter((card) => card.level === level).length === 120);
+}
+ok("12 negras pick 2 (4 por nivel)", C.BLACK.filter((card) => card.pick === 2).length === 12 &&
+  LEVELS.every((level) => C.BLACK.filter((card) => card.level === level && card.pick === 2).length === 4));
 
 const badBlack = C.BLACK.filter((card) => {
   if (!card || typeof card.text !== "string" || card.text.trim() === "") return true;
@@ -30,8 +42,9 @@ const badBlack = C.BLACK.filter((card) => {
 });
 ok("cada carta negra tiene pick igual a la cantidad de ___", badBlack.length === 0, String(badBlack.length));
 
-const badWhite = C.WHITE.filter((text) => typeof text !== "string" || text.trim() === "");
-ok("todas las cartas blancas son texto no vacío", badWhite.length === 0, String(badWhite.length));
+const badWhite = C.WHITE.filter((card) => !card || typeof card.text !== "string" || !card.text.trim() || !LEVELS.includes(card.level));
+ok("todas las cartas blancas tienen texto y nivel", badWhite.length === 0, String(badWhite.length));
+ok("todas las cartas negras tienen nivel válido", C.BLACK.every((card) => LEVELS.includes(card.level)));
 
 const blackSeen = new Set();
 const blackDups = C.BLACK.filter((card) => {
@@ -43,8 +56,8 @@ const blackDups = C.BLACK.filter((card) => {
 ok("cero duplicados en cartas negras", blackDups.length === 0, String(blackDups.length));
 
 const whiteSeen = new Set();
-const whiteDups = C.WHITE.filter((text) => {
-  const key = normalize(text);
+const whiteDups = C.WHITE.filter((card) => {
+  const key = normalize(card.text);
   if (whiteSeen.has(key)) return true;
   whiteSeen.add(key);
   return false;
@@ -56,6 +69,10 @@ const { room, token: host } = E.createRoom("Host");
 ok("sala creada con código de 6 caracteres", room && room.code.length === 6 && /^[A-Z2-9]{6}$/.test(room.code), room && room.code);
 ok("host conectado", room.players.get(host).connected === true);
 ok("tiempo por ronda por defecto es 30s", E.snapshotFor(room, host).roundSeconds === 30);
+ok("nivel por defecto es mezcla", room.level === "mezcla" && E.snapshotFor(room, host).level === "mezcla");
+ok("constantes de nivel y tamaño exportadas", E.constants.DEFAULT_LEVEL === "mezcla" &&
+  JSON.stringify(E.constants.LEVEL_IDS) === JSON.stringify(["clasico", "picante", "zarpado", "mezcla"]) &&
+  E.constants.BLACK_COUNT === 120 && E.constants.WHITE_COUNT === 360);
 
 const a = E.addPlayer(room, "Ana");
 ok("no arranca con 2", !!E.apply(room, host, "start").error);
@@ -92,11 +109,14 @@ const snJ = E.snapshotFor(room, host, 3000);
 ok("pasó a judging", snJ.phase === "judging", snJ.phase);
 ok("timer se detiene en judging", snJ.roundRemainingMs === null, String(snJ.roundRemainingMs));
 ok("el juez ve 2 respuestas", snJ.submissions.length === 2, String(snJ.submissions && snJ.submissions.length));
+ok("mano expone texto de carta blanca", typeof snA.hand[0].text === "string");
+ok("respuestas del juez exponen texto, no objetos", snJ.submissions.every((sub) => sub.cards.every((text) => typeof text === "string")));
 ok("los demás no ven cartas", E.snapshotFor(room, a.token).submissions === undefined);
 
 const winner = snJ.submissions[0].id;
 ok("juez elige", E.apply(room, host, "judge", { submissionId: winner }).ok === true);
 ok("fase reveal", E.snapshotFor(room, host).phase === "reveal");
+ok("reveal expone texto de carta blanca", E.snapshotFor(room, host).reveal.every((sub) => sub.cards.every((text) => typeof text === "string")));
 ok("hay ganador con nombre", !!E.snapshotFor(room, a.token).winnerName);
 
 // Pasar a ronda 2: solo se renuevan las cartas jugadas en el mismo lugar.
@@ -153,6 +173,19 @@ ok("scores en cero", E.snapshotFor(room, host).players.every(p => p.score === 0)
 ok("settings fuera de rango rechazado", !!E.apply(room, host, "settings", { targetScore: 99 }).error);
 ok("timer fuera de rango rechazado", !!E.apply(room, host, "settings", { roundSeconds: 5 }).error);
 ok("timer configurable a 15s", E.apply(room, host, "settings", { roundSeconds: 15 }).ok === true);
+ok("nivel configurable a picante", E.apply(room, host, "settings", { level: "picante" }).ok === true && room.level === "picante");
+ok("nivel inválido rechazado", E.apply(room, host, "settings", { level: "tranqui" }).status === 400);
+
+for (const level of LEVELS) {
+  const filtered = E.createRoom("Host nivel");
+  const p1 = E.addPlayer(filtered.room, "Ana");
+  const p2 = E.addPlayer(filtered.room, "Beto");
+  ok("configura nivel " + level, E.apply(filtered.room, filtered.token, "settings", { level }).ok === true);
+  ok("arranca nivel " + level, E.apply(filtered.room, filtered.token, "start", { now: 1000 }).ok === true);
+  const playerSnaps = [filtered.token, p1.token, p2.token].map((token) => E.snapshotFor(filtered.room, token, 1000));
+  ok("mazo negro solo " + level, C.BLACK[playerSnaps[0].blackCard && filtered.room.blackCard.id].level === level);
+  ok("manos solo " + level, playerSnaps.every((snap) => snap.hand.length === 10 && snap.hand.every((card) => C.WHITE[card.id].level === level)));
+}
 
 // Timer y timeout en sala dedicada.
 const tRoomRes = E.createRoom("Mesa");

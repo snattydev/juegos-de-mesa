@@ -19,8 +19,8 @@ Sitio estático: se abre `index.html` con doble clic o se sirve la carpeta. Sin 
 `data/statements.js` define `window.YO_NUNCA_DATA` con tres listas de 120 frases:
 
 - **Suave**: comida, pantallas, casa, transporte, trabajo, vergüenzas cotidianas, mentiras blancas, familia, sueño, mascotas, baile y compras.
-- **Media**: alcohol, exs, mentiras grandes, plata, trabajo, fiestas, higiene, vínculos, familia, redes, travesuras y viajes.
-- **Picante**: lugares, juguetes, fotos, fantasías, reencuentros, apps, oficina, cuerpo, vergüenzas, privacidad, amigos y después del encuentro.
+- **Media**: alcohol, exs, mentiras a los viejos y al jefe, plata, chamuyo y citas, trabajo, fiestas, vínculos, familia, redes, travesuras y viajes.
+- **Picante**: lugares inesperados, mensajes y fotos, crushes, citas, oficina, después de la noche, amigos con derechos, exs, fantasías, nocturnidad y casi algos.
 
 Cada nivel tiene 120 frases únicas y completas. Los temas están separados a propósito para no repetir el mismo chiste en los tres niveles.
 
@@ -45,7 +45,7 @@ yo-nunca/
 node test/game.test.js
 ```
 
-El test carga `statements.js` y `app.js` en un contexto de Node sin DOM, valida 3 × 120 frases únicas (sin duplicados entre niveles ni placeholders) y simula 60 partidas completas para comprobar que el mazo barajado no repite cartas.
+El test carga `statements.js` y `app.js` en un contexto de Node sin DOM, valida 3 × 120 frases únicas (sin duplicados entre niveles, comparando sin acentos ni puntuación, ni placeholders) y simula 60 partidas completas para comprobar que el mazo barajado no repite cartas.
 
 ## Diseño
 

@@ -47,6 +47,8 @@
     lobbyHost: document.getElementById("lobbyHost"),
     targetInput: document.getElementById("targetInput"),
     roundTimerGroup: document.getElementById("roundTimerGroup"),
+    levelGroup: document.getElementById("levelGroup"),
+    levelHint: document.getElementById("levelHint"),
     startBtn: document.getElementById("startBtn"),
     startHint: document.getElementById("startHint"),
     leaveBtn: document.getElementById("leaveBtn"),
@@ -310,9 +312,18 @@
     });
 
     var secs = typeof snapshot.roundSeconds === "number" ? snapshot.roundSeconds : 30;
+    var level = snapshot.level || "mezcla";
+    var levelMeta = window.HDP_CARDS.LEVELS[level] || window.HDP_CARDS.LEVELS.mezcla;
     if (el.lobbyRules) {
-      var timeText = secs > 0 ? secs + "s por ronda" : "sin límite de tiempo";
-      el.lobbyRules.textContent = "A " + snapshot.targetScore + " puntos · " + timeText;
+      var timeText = secs > 0 ? secs + "s" : "sin límite";
+      el.lobbyRules.textContent = "A " + snapshot.targetScore + " puntos · " + timeText + " por ronda · Nivel " + levelMeta.label;
+    }
+    if (el.levelHint) el.levelHint.textContent = levelMeta.hint;
+    if (el.levelGroup) {
+      var levelBtns = el.levelGroup.querySelectorAll(".seg-btn");
+      for (var li = 0; li < levelBtns.length; li++) {
+        levelBtns[li].setAttribute("aria-checked", levelBtns[li].dataset.level === level ? "true" : "false");
+      }
     }
 
     el.lobbyHost.hidden = !snapshot.you.isHost;
@@ -828,6 +839,15 @@
       timerSegBtns[ti].addEventListener("click", function () {
         var secs = Number(this.dataset.seconds);
         authed("/api/settings", { roundSeconds: secs }).catch(function (e) { toast(e.message, "error"); });
+      });
+    }
+  }
+
+  if (el.levelGroup) {
+    var levelSegBtns = el.levelGroup.querySelectorAll(".seg-btn");
+    for (var li = 0; li < levelSegBtns.length; li++) {
+      levelSegBtns[li].addEventListener("click", function () {
+        authed("/api/settings", { level: this.dataset.level }).catch(function (e) { toast(e.message, "error"); });
       });
     }
   }

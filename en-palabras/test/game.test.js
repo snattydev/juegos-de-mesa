@@ -64,16 +64,26 @@ function check(name, fn) {
 
 const { decks: DECKS, core: CORE } = loadSandbox();
 const DECK_KEYS = Object.keys(DECKS);
+const EXPECTED_DECKS = [
+  { key: "presentacion", level: 1, label: "Presentación", hint: "Para romper el hielo y conocerse sin presión.", color: "#B07D2B" },
+  { key: "descomprimir", level: 2, label: "Descomprimir", hint: "Humor, imaginación y preguntas livianas para soltarse.", color: "#2F6F5E" },
+  { key: "perspectiva", level: 3, label: "Perspectiva", hint: "Dilemas, opiniones y charlas para debatir en la mesa.", color: "#3D5A80" },
+  { key: "profundidad", level: 4, label: "Profundidad", hint: "Preguntas honestas y vulnerables para ir al hueso.", color: "#8E3B5C" }
+];
 
 console.log("\nContenido");
 
-check("expone los cuatro mazos con 40 preguntas cada uno", () => {
+check("expone cuatro niveles ordenados, con metadatos y 40 preguntas cada uno", () => {
   assert.equal(DECK_KEYS.length, 4);
-  DECK_KEYS.forEach((key) => {
-    assert.equal(typeof DECKS[key].label, "string");
-    assert.equal(typeof DECKS[key].color, "string");
-    assert.ok(Array.isArray(DECKS[key].questions));
-    assert.equal(DECKS[key].questions.length, 40, key + " tiene " + DECKS[key].questions.length);
+  assert.deepEqual(DECK_KEYS, EXPECTED_DECKS.map((deck) => deck.key));
+  EXPECTED_DECKS.forEach((expected) => {
+    const deck = DECKS[expected.key];
+    assert.equal(deck.level, expected.level);
+    assert.equal(deck.label, expected.label);
+    assert.equal(deck.hint, expected.hint);
+    assert.equal(deck.color, expected.color);
+    assert.ok(Array.isArray(deck.questions));
+    assert.equal(deck.questions.length, 40, expected.key + " tiene " + deck.questions.length);
   });
 });
 
@@ -105,12 +115,22 @@ check("cero duplicados normalizados dentro ni entre mazos", () => {
 
 console.log("\nMazos");
 
-check("buildDeck para 'todas' devuelve MAX_ALL_CARDS (100) cartas únicas sin mutar los mazos", () => {
+check("buildDeck para 'todas' devuelve 25 cartas por nivel en orden y sin mutar los mazos", () => {
   const before = JSON.stringify(DECKS);
   const deck = CORE.buildDeck(DECKS, "todas", seeded(17));
   assert.equal(deck.length, CORE.MAX_ALL_CARDS);
+  assert.equal(CORE.MAX_ALL_CARDS, 100);
   assert.equal(new Set(deck.map((c) => c.text)).size, CORE.MAX_ALL_CARDS);
   assert.ok(deck.every((c) => DECK_KEYS.includes(c.cat) && typeof c.text === "string"));
+  let previousLevel = 0;
+  const counts = new Map(EXPECTED_DECKS.map((entry) => [entry.key, 0]));
+  deck.forEach((card) => {
+    const level = DECKS[card.cat].level;
+    assert.ok(level >= previousLevel, "el Nivel " + level + " apareció después del Nivel " + previousLevel);
+    previousLevel = level;
+    counts.set(card.cat, counts.get(card.cat) + 1);
+  });
+  EXPECTED_DECKS.forEach((entry) => assert.equal(counts.get(entry.key), 25, entry.key));
   assert.equal(JSON.stringify(DECKS), before);
 });
 

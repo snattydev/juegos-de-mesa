@@ -1,14 +1,16 @@
 "use strict";
 
-const PROMPTS = window.MAS_PROBABLE_DATA;
+const PROMPTS_DATA = window.MAS_PROBABLE_DATA;
 
-if (!Array.isArray(PROMPTS) || PROMPTS.length === 0) {
+if (!PROMPTS_DATA || typeof PROMPTS_DATA !== "object") {
   throw new Error("No se cargaron las consignas: revisá data/prompts.js");
 }
 
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 12;
 const STORAGE_KEY = "mas-probable-players";
+const LEVELS = ["suave", "media", "picante", "mezcla"];
+const LEVEL_STORAGE_KEY = "mas-probable-level";
 
 const PLAYER_COLORS = [
   "#0F5B62",
@@ -41,6 +43,14 @@ function shuffle(items, random) {
 
 function createDeck(prompts, random) {
   return shuffle(prompts, random);
+}
+
+function buildPrompts(data, level) {
+  if (level === "mezcla") {
+    return LEVELS.slice(0, 3).reduce((all, key) => all.concat(data[key].prompts), []);
+  }
+
+  return data[level].prompts.slice();
 }
 
 // votes: { [voterId]: targetId }. Devuelve todos los jugadores ordenados
@@ -118,6 +128,8 @@ function joinNames(names) {
 }
 
 window.MAS_PROBABLE_LOGIC = {
+  LEVELS: LEVELS,
+  buildPrompts: buildPrompts,
   shuffle: shuffle,
   createDeck: createDeck,
   countVotes: countVotes,
@@ -150,6 +162,8 @@ function init() {
   const howBtn = document.getElementById("howBtn");
   const howDialog = document.getElementById("howDialog");
   const closeHowBtn = document.getElementById("closeHowBtn");
+  const levelGroup = document.getElementById("levelGroup");
+  const levelHint = document.getElementById("levelHint");
 
   const quitBtn = document.getElementById("quitBtn");
   const rankingBtn = document.getElementById("rankingBtn");
@@ -190,7 +204,8 @@ function init() {
   const state = {
     players: [],
     queue: [],
-    total: PROMPTS.length,
+    total: 45,
+    level: "suave",
     round: 0,
     prompt: "",
     votes: {},
@@ -248,6 +263,36 @@ function init() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(names));
     } catch (error) {
       // Sin almacenamiento (modo privado, file:// restringido): seguimos igual.
+    }
+  }
+
+  function persistLevel() {
+    try {
+      localStorage.setItem(LEVEL_STORAGE_KEY, state.level);
+    } catch (error) {
+      // Sin almacenamiento (modo privado, file:// restringido): seguimos igual.
+    }
+  }
+
+  function renderLevel() {
+    const level = PROMPTS_DATA[state.level];
+    levelHint.textContent = state.level === "mezcla"
+      ? "Las tres intensidades, en un solo mazo de 135 consignas."
+      : level.hint;
+
+    Array.prototype.forEach.call(levelGroup.querySelectorAll("[data-level]"), (button) => {
+      const selected = button.dataset.level === state.level;
+      button.setAttribute("aria-checked", selected ? "true" : "false");
+      button.classList.toggle("is-selected", selected);
+    });
+  }
+
+  function restoreLevel() {
+    try {
+      const saved = localStorage.getItem(LEVEL_STORAGE_KEY);
+      if (LEVELS.indexOf(saved) !== -1) state.level = saved;
+    } catch (error) {
+      state.level = "suave";
     }
   }
 
@@ -378,8 +423,8 @@ function init() {
   function startGame() {
     if (state.players.length < MIN_PLAYERS) return;
 
-    state.queue = createDeck(PROMPTS);
-    state.total = PROMPTS.length;
+    state.queue = createDeck(buildPrompts(PROMPTS_DATA, state.level));
+    state.total = state.queue.length;
     state.round = 0;
     state.prompt = "";
     state.votes = {};
@@ -411,7 +456,8 @@ function init() {
   }
 
   function renderRound() {
-    roundLabel.textContent = "Ronda " + state.round;
+    const levelLabel = state.level === "mezcla" ? "Mezcla" : PROMPTS_DATA[state.level].label;
+    roundLabel.textContent = "Ronda " + state.round + " · " + levelLabel;
 
     const left = state.queue.length;
     if (left === 0) {
@@ -728,6 +774,13 @@ function init() {
   });
 
   startBtn.addEventListener("click", startGame);
+  levelGroup.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-level]");
+    if (!button || LEVELS.indexOf(button.dataset.level) === -1) return;
+    state.level = button.dataset.level;
+    persistLevel();
+    renderLevel();
+  });
   beginVoteBtn.addEventListener("click", showHandoff);
   takePhoneBtn.addEventListener("click", showVote);
   confirmBtn.addEventListener("click", confirmVote);
@@ -779,6 +832,8 @@ function init() {
   });
 
   restorePlayers();
+  restoreLevel();
+  renderLevel();
   renderPlayers();
 }
 

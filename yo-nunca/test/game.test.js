@@ -25,6 +25,18 @@ function check(condition, message) {
   console.error("FAIL  " + message);
 }
 
+// Compara sin mayúsculas, acentos, puntuación ni espacios de más: dos frases
+// que solo cambian una coma o un acento siguen siendo el mismo chiste.
+function normalize(phrase) {
+  return phrase
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function loadSandbox() {
   const sandbox = { window: {}, console: console };
   sandbox.globalThis = sandbox;
@@ -73,11 +85,13 @@ LEVELS.forEach(function (level) {
     check(!/ {2,}/.test(phrase), where + ": no tiene espacios dobles");
     check(phrase === phrase.trim(), where + ": no tiene espacios en los bordes");
 
-    check(!local.has(phrase), where + ": no se repite dentro de " + level);
-    local.add(phrase);
+    const key = normalize(phrase);
 
-    check(!seen.has(phrase), where + ": no se repite en otro nivel (también está en " + seen.get(phrase) + ")");
-    if (!seen.has(phrase)) seen.set(phrase, level);
+    check(!local.has(key), where + ": no se repite dentro de " + level);
+    local.add(key);
+
+    check(!seen.has(key), where + ": no se repite en otro nivel (también está en " + seen.get(key) + ")");
+    if (!seen.has(key)) seen.set(key, level);
 
     all.push(phrase);
   });

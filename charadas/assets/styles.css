@@ -225,6 +225,10 @@ button {
   background: var(--seg-bg);
 }
 
+#diffGroup {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .seg-btn {
   border: none;
   border-radius: 12px;
@@ -236,6 +240,12 @@ button {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
+}
+
+#diffGroup .seg-btn {
+  padding-left: 3px;
+  padding-right: 3px;
+  font-size: 0.9rem;
 }
 
 .seg-btn[aria-checked="true"] {

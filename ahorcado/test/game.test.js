@@ -39,8 +39,11 @@ function loadData() {
 
 const DATA = loadData();
 const REAL = DATA.categories.filter((c) => !c.mixed);
-const PER_DECK = 40;
-const WORD_RE = /^[A-ZÑ]{4,13}$/;
+const MIXED = DATA.categories.find((c) => c.mixed);
+const REAL_DIFFICULTIES = DATA.difficulties.filter((difficulty) => !difficulty.mixed);
+const ALL_DIFFICULTIES = DATA.difficulties.find((difficulty) => difficulty.mixed);
+const PER_DECK = 45;
+const WORD_RE = /^[A-ZÑ]{4,14}$/;
 
 console.log("\nContenido");
 
@@ -56,10 +59,36 @@ check("Mezcla está declarada como compuesta, no por su id", () => {
   assert.strictEqual(mixed[0].id, "mezcla");
 });
 
+check("expone Todas y tres dificultades reales", () => {
+  assert.strictEqual(DATA.difficulties.length, 4);
+  assert.strictEqual(REAL_DIFFICULTIES.length, 3);
+  assert.strictEqual(REAL_DIFFICULTIES.map((difficulty) => difficulty.id).join(","), "facil,media,dificil");
+  assert.ok(ALL_DIFFICULTIES);
+  assert.strictEqual(ALL_DIFFICULTIES.id, "todas");
+  assert.strictEqual(ALL_DIFFICULTIES.mixed, true);
+});
+
 check("cada categoría real tiene " + PER_DECK + " palabras", () => {
   REAL.forEach((cat) => {
     const words = DATA.items.filter((item) => item.category === cat.id);
     assert.strictEqual(words.length, PER_DECK, cat.id + " tiene " + words.length);
+  });
+});
+
+check("cada categoría tiene exactamente 15 palabras por dificultad", () => {
+  REAL.forEach((cat) => {
+    REAL_DIFFICULTIES.forEach((difficulty) => {
+      const words = DATA.items.filter((item) => item.category === cat.id && item.difficulty === difficulty.id);
+      assert.strictEqual(words.length, 15, cat.id + " / " + difficulty.id + " tiene " + words.length);
+    });
+  });
+});
+
+check("hay 60 palabras por dificultad y 180 en total", () => {
+  assert.strictEqual(DATA.items.length, 180);
+  REAL_DIFFICULTIES.forEach((difficulty) => {
+    const count = DATA.items.filter((item) => item.difficulty === difficulty.id).length;
+    assert.strictEqual(count, 60, difficulty.id + " tiene " + count);
   });
 });
 
@@ -68,10 +97,12 @@ check("ninguna palabra pertenece a Mezcla", () => {
   assert.strictEqual(stray.length, 0);
 });
 
-check("todo item tiene categoría existente y palabra", () => {
+check("todo item tiene categoría y dificultad existentes, y palabra", () => {
   const ids = DATA.categories.map((c) => c.id);
+  const difficultyIds = REAL_DIFFICULTIES.map((difficulty) => difficulty.id);
   DATA.items.forEach((item) => {
     assert.ok(ids.indexOf(item.category) !== -1, "categoría desconocida: " + item.category);
+    assert.ok(difficultyIds.indexOf(item.difficulty) !== -1, "dificultad desconocida: " + item.difficulty);
     assert.strictEqual(typeof item.word, "string");
     assert.ok(item.word.length > 0);
   });
@@ -95,7 +126,7 @@ check("las letras de cada palabra están en el teclado", () => {
   assert.deepStrictEqual(problemas, []);
 });
 
-check("no hay palabras repetidas dentro de un mazo ni entre mazos", () => {
+check("no hay palabras repetidas entre los 180 items", () => {
   const seen = new Map();
   const dup = [];
   DATA.items.forEach((item) => {
@@ -112,8 +143,31 @@ check("ninguna palabra agota el margen de errores por sí sola", () => {
     const word = item.word;
     const letrasPalabra = new Set(word.split(""));
     const letrasFuera = RULES.LETTERS.filter((letter) => !letrasPalabra.has(letter));
-    assert.ok(letrasFuera.length >= RULES.MAX_MISSES, word + " deja menos de seis errores posibles");
+    assert.ok(letrasFuera.length >= 6, word + " deja menos de seis errores posibles");
   });
+});
+
+check("filterWords cubre todas las combinaciones de mazo y dificultad", () => {
+  const categories = DATA.categories;
+  const difficulties = DATA.difficulties;
+  categories.forEach((category) => {
+    difficulties.forEach((difficulty) => {
+      const words = RULES.filterWords(DATA, category.id, difficulty.id);
+      const expected = category.mixed
+        ? (difficulty.mixed ? 180 : 60)
+        : (difficulty.mixed ? 45 : 15);
+      assert.strictEqual(words.length, expected, category.id + " / " + difficulty.id);
+      const expectedCategory = category.mixed ? null : category.id;
+      const expectedDifficulty = difficulty.mixed ? null : difficulty.id;
+      words.forEach((word) => {
+        const item = DATA.items.find((entry) => entry.word === word);
+        assert.ok(item, "palabra no encontrada: " + word);
+        if (expectedCategory) assert.strictEqual(item.category, expectedCategory);
+        if (expectedDifficulty) assert.strictEqual(item.difficulty, expectedDifficulty);
+      });
+    });
+  });
+  assert.strictEqual(RULES.filterWords(DATA, "animales").length, 45, "dificultad omitida incluye todas");
 });
 
 console.log("\nReglas");

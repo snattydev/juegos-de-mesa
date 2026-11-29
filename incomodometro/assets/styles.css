@@ -28,6 +28,9 @@
   --shadow-accent: 0 12px 28px -14px rgba(92, 74, 135, 0.8);
   --shadow-dialog: 0 40px 90px -30px rgba(24, 20, 16, 0.5);
   --backdrop: rgba(24, 20, 16, 0.42);
+  --level-track: rgba(27, 25, 23, 0.055);
+  --level-selected: #FFFDF9;
+  --level-focus: rgba(92, 74, 135, 0.4);
   color-scheme: light;
 }
 
@@ -60,6 +63,9 @@
   --shadow-accent: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
   --shadow-dialog: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
   --backdrop: rgba(0, 0, 0, 0.62);
+  --level-track: rgba(243, 237, 228, 0.07);
+  --level-selected: #292621;
+  --level-focus: rgba(182, 166, 220, 0.6);
   color-scheme: dark;
 }
 
@@ -343,6 +349,61 @@ button {
 .players-hint {
   margin: 12px 0 0;
   font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.levels {
+  width: 100%;
+  max-width: 420px;
+  margin: -12px auto 0;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--level-track);
+}
+
+.seg-btn {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  touch-action: manipulation;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.is-selected {
+  border-color: var(--line);
+  background: var(--level-selected);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(27, 25, 23, 0.08);
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--level-focus);
+  outline-offset: 2px;
+}
+
+.level-hint {
+  min-height: 1.2em;
+  margin: 8px 2px 0;
+  font-size: 0.76rem;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -1222,6 +1283,10 @@ dialog::backdrop {
 /* ---------- Ajustes ---------- */
 
 @media (min-width: 560px) {
+  .segmented {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .name-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

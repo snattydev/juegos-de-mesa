@@ -14,9 +14,9 @@ Sitio estático sin build ni dependencias. Se abre `index.html` directamente (`f
 
 - HTML/CSS/JS vanilla. No agregues dependencias ni tooling salvo que se pida.
 - Textos de interfaz en español rioplatense, cálidos y breves. Identificadores en inglés.
-- Cada mazo tiene 40 cartas únicas; mantené ese tamaño al agregar uno.
-- Un mazo nuevo se agrega solo en `data/decks.js`: chips, orden y reparto se derivan.
-- "Todos los mazos" reparte `MAX_ALL_CARDS` (100) cartas al azar; en el inicio solo se muestran los mazos individuales.
+- Cada nivel tiene 40 preguntas únicas; mantené ese tamaño y el orden 1–4: Presentación, Descomprimir, Perspectiva, Profundidad.
+- El inicio muestra una tarjeta por nivel con su número, nombre y descripción breve.
+- "Empezar a jugar" arma `MAX_ALL_CARDS` (100) cartas en orden progresivo: 25 preguntas mezcladas por nivel, del Nivel 1 al Nivel 4. Elegir una tarjeta mezcla las 40 preguntas de ese nivel.
 - Todo color nuevo va en `:root` y en `:root[data-theme="dark"]`. El tema y el botón de volver los provee `../shared/`.
 - Mantené la interfaz mínima: una acción principal por pantalla, avance solo hacia adelante, sin puntaje.
 - Al terminar: `node test/game.test.js` y `node ../test/checks.js`.

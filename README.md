@@ -8,15 +8,15 @@ Nueve juegos para juntadas, hechos para jugar desde el celular. Todos son sitios
 
 | Juego | Para qué | Cómo se usa |
 | --- | --- | --- |
-| [En Palabras](en-palabras/) | Conversar de verdad, sin puntaje | Elegís un mazo y leés |
-| [HDP](hdp/) | Cartas para completar frases, con juez y puntaje | De 3 a 12: alguien crea la sala y el resto entra con un código |
-| [La Botella](botella/) | Ruleta de nombres y preguntas por intensidad | De 2 a 12: cargás los nombres y girás |
-| [Charadas](charadas/) | Mímica contra reloj | Celular en la frente del que adivina; el grupo actúa. 60, 90 o 120 segundos |
-| [Ahorcado](ahorcado/) | Palabra oculta y seis errores | Un celular para toda la mesa: eligen letras y adivinan juntos |
+| [En Palabras](en-palabras/) | Conversar de verdad, sin puntaje | Cuatro niveles ordenados de menor a mayor profundidad (o mezcla progresiva de 100 cartas) |
+| [HDP](hdp/) | Cartas para completar frases, con juez y puntaje | De 3 a 12 con cuatro niveles de mazo: alguien crea la sala y el resto entra con un código |
+| [La Botella](botella/) | Ruleta de nombres y preguntas por intensidad | De 2 a 12: cargás los nombres, elegís intensidad y girás |
+| [Charadas](charadas/) | Mímica contra reloj | Cuatro categorías, mezcla y tres dificultades; celular en la frente y rondas de 60, 90 o 120s |
+| [Ahorcado](ahorcado/) | Palabra oculta y seis errores | Cuatro mazos, mezcla y tres dificultades en un celular para toda la mesa |
 | [Yo Nunca](yo-nunca/) | Confesiones por niveles, con vidas | De 2 a 12: tocás tu nombre y perdés una vida |
-| [¿Quién es más probable?](mas-probable/) | Votación secreta pasando el celular | De 3 a 12: cada uno vota en secreto |
-| [El Incomodómetro](incomodometro/) | Votación secreta para ver quién incomoda más, con termómetro | De 3 a 12: cada uno vota en secreto |
-| [Después de las doce](despues-de-las-doce/) | Verdades, retos y deseos | De a dos o en grupo, con tres intensidades |
+| [¿Quién es más probable?](mas-probable/) | Votación secreta pasando el celular | De 3 a 12 con tres intensidades o mezcla: cada uno vota en secreto |
+| [El Incomodómetro](incomodometro/) | Votación secreta para ver quién incomoda más, con termómetro | De 3 a 12 con tres niveles de incomodidad o mezcla: cada uno vota en secreto |
+| [Después de las doce](despues-de-las-doce/) | Verdades, retos y deseos | De a dos o en grupo, con tres intensidades y reparto parejo |
 
 ## Publicado
 
@@ -32,7 +32,7 @@ Para desarrollar, vibecodear o sumar un juego nuevo, mirá [CONTRIBUTING.md](CON
 
 HDP juega entre varios celulares sin servidor: el que crea la sala hace de mesa y el resto se conecta con un código. Funciona en la misma red o a distancia, mientras el código se pueda pasar por mensaje.
 
-Humor adulto: HDP, Yo Nunca y La Botella suben el tono en sus niveles más altos, con insinuación y sin explicitud. Después de las doce es el único que avisa que es para adultos, y lo hace en la intro del índice antes de entrar. Se juega con reglas de la casa: todo es oferta, se puede pasar y hay palabra de corte.
+Humor adulto: HDP, Yo Nunca, La Botella y ¿Quién es más probable? suben el tono en sus niveles más altos, con insinuación y sin explicitud. Después de las doce es el único que avisa que es para adultos, y lo hace en la intro del índice antes de entrar. Se juega con reglas de la casa: todo es oferta, se puede pasar y hay palabra de corte.
 
 ## Desarrollo local y chequeos
 

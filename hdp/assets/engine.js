@@ -16,6 +16,8 @@
 })(typeof self !== "undefined" ? self : this, function (CARDS) {
   const BLACK = CARDS.BLACK;
   const WHITE = CARDS.WHITE;
+  const LEVEL_IDS = ["clasico", "picante", "zarpado", "mezcla"];
+  const DEFAULT_LEVEL = "mezcla";
 
   const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const CODE_LENGTH = 6;
@@ -107,6 +109,7 @@
       phase: "lobby",
       targetScore: DEFAULT_TARGET,
       roundSeconds: DEFAULT_ROUND_SECONDS,
+      level: DEFAULT_LEVEL,
       roundEndsAt: null,
       timedOut: false,
       round: 0,
@@ -167,9 +170,16 @@
   function drawBlack(room) {
     if (room.blackCard) room.blackDiscard.push(room.blackCard.id);
     if (room.blackDeck.length === 0) room.blackDeck = shuffle(room.blackDiscard.splice(0));
-    if (room.blackDeck.length === 0) room.blackDeck = shuffle(BLACK.map((_, i) => i));
+    if (room.blackDeck.length === 0) room.blackDeck = shuffle(indicesForLevel(BLACK, room.level));
     const id = room.blackDeck.pop();
     room.blackCard = { id, text: BLACK[id].text, pick: BLACK[id].pick };
+  }
+
+  function indicesForLevel(cards, level) {
+    return cards.reduce((indices, card, index) => {
+      if (level === "mezcla" || card.level === level) indices.push(index);
+      return indices;
+    }, []);
   }
 
   function drawWhite(room) {
@@ -243,6 +253,7 @@
       phase: room.phase,
       targetScore: room.targetScore,
       roundSeconds: room.roundSeconds,
+      level: room.level,
       roundRemainingMs:
         room.phase === "playing" && room.roundEndsAt !== null
           ? Math.max(0, room.roundEndsAt - ts)
@@ -267,7 +278,7 @@
       blackCard: room.blackCard ? { text: room.blackCard.text, pick: room.blackCard.pick } : null,
       hand: player.hand
         .filter((idx) => idx !== null)
-        .map((idx) => ({ id: idx, text: WHITE[idx], isNew: newSet.has(idx) })),
+        .map((idx) => ({ id: idx, text: WHITE[idx].text, isNew: newSet.has(idx) })),
       judgeName: room.players.get(room.judgeId) ? room.players.get(room.judgeId).name : null,
     };
 
@@ -284,7 +295,7 @@
         snap.submissions = room.labeled.map((s) => ({
           id: s.id,
           label: s.label,
-          cards: s.cards.map((idx) => WHITE[idx]),
+          cards: s.cards.map((idx) => WHITE[idx].text),
         }));
       } else {
         snap.submissionsCount = room.labeled.length;
@@ -297,7 +308,7 @@
         id: s.id,
         label: s.label,
         author: s.authorName,
-        cards: s.cards.map((idx) => WHITE[idx]),
+        cards: s.cards.map((idx) => WHITE[idx].text),
         isWinner: s.id === room.winnerSubmissionId,
       }));
       snap.winnerName = room.winnerName;
@@ -332,9 +343,9 @@
         if (room.phase !== "lobby") return fail(409, "La partida ya está en curso");
         if (room.players.size < MIN_PLAYERS) return fail(409, "Se necesitan al menos 3 jugadores");
 
-        room.whiteDeck = shuffle(WHITE.map((_, i) => i));
+        room.whiteDeck = shuffle(indicesForLevel(WHITE, room.level));
         room.whiteDiscard = [];
-        room.blackDeck = shuffle(BLACK.map((_, i) => i));
+        room.blackDeck = shuffle(indicesForLevel(BLACK, room.level));
         room.blackDiscard = [];
         room.submissions.clear();
         room.labeled = [];
@@ -499,7 +510,8 @@
         if (room.hostId !== token) return fail(403, "Solo el host puede hacer eso");
         const hasTarget = body.targetScore !== undefined;
         const hasTimer = body.roundSeconds !== undefined;
-        if (!hasTarget && !hasTimer) return fail(400, "No hay cambios para aplicar");
+        const hasLevel = body.level !== undefined;
+        if (!hasTarget && !hasTimer && !hasLevel) return fail(400, "No hay cambios para aplicar");
 
         if (hasTarget) {
           const target = body.targetScore;
@@ -523,9 +535,11 @@
             );
           }
         }
+        if (hasLevel && !LEVEL_IDS.includes(body.level)) return fail(400, "Nivel de mazo inválido");
 
         if (hasTarget) room.targetScore = body.targetScore;
         if (hasTimer) room.roundSeconds = body.roundSeconds;
+        if (hasLevel) room.level = body.level;
         return { ok: true };
       }
 
@@ -546,6 +560,8 @@
     DEFAULT_ROUND_SECONDS,
     MIN_ROUND_SECONDS,
     MAX_ROUND_SECONDS,
+    LEVEL_IDS,
+    DEFAULT_LEVEL,
     BLACK_COUNT: BLACK.length,
     WHITE_COUNT: WHITE.length,
   };

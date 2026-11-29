@@ -62,12 +62,31 @@
     });
   }
 
+  function filterWords(data, category, difficulty) {
+    var selectedCategory = (data.categories || []).find(function (item) {
+      return item.id === category;
+    });
+    var selectedDifficulty = (data.difficulties || []).find(function (item) {
+      return item.id === difficulty;
+    });
+    var allCategories = Boolean(selectedCategory && selectedCategory.mixed);
+    var allDifficulties = difficulty == null || Boolean(selectedDifficulty && selectedDifficulty.mixed);
+
+    return (data.items || []).filter(function (item) {
+      return (allCategories || item.category === category) &&
+        (allDifficulties || item.difficulty === difficulty);
+    }).map(function (item) {
+      return item.word;
+    });
+  }
+
   return {
     LETTERS: LETTERS,
     MAX_MISSES: MAX_MISSES,
     start: start,
     guess: guess,
     mask: mask,
-    isSolved: isSolved
+    isSolved: isSolved,
+    filterWords: filterWords
   };
 });

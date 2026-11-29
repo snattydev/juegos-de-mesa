@@ -65,6 +65,26 @@ check("expone los tres mazos", () => {
   });
 });
 
+check("cada mazo trae label, hint y color", () => {
+  LEVELS.forEach((level) => {
+    const deck = DECKS[level];
+    assert.strictEqual(typeof deck.label, "string", level + ": label no es texto");
+    assert.ok(deck.label.trim().length > 0, level + ": label vacío");
+    assert.strictEqual(typeof deck.hint, "string", level + ": hint no es texto");
+    assert.ok(deck.hint.trim().length >= 20, level + ": hint demasiado corto");
+    assert.ok(deck.hint.trim().length <= 90, level + ": hint demasiado largo");
+    assert.ok(!deck.hint.includes("+18"), level + ": hint no lleva +18");
+    assert.ok(!/mayores de 18/i.test(deck.hint), level + ": hint no lleva edad");
+    assert.strictEqual(typeof deck.color, "string", level + ": color no es texto");
+    assert.ok(/^#[0-9A-Fa-f]{6}$/.test(deck.color), level + ": color inválido: " + deck.color);
+  });
+});
+
+check("los hints son distintos entre sí", () => {
+  const hints = LEVELS.map((level) => DECKS[level].hint.toLowerCase());
+  assert.strictEqual(new Set(hints).size, hints.length, "dos mazos comparten hint");
+});
+
 check("cada mazo tiene " + PER_DECK + " preguntas", () => {
   LEVELS.forEach((level) => {
     assert.strictEqual(
@@ -95,6 +115,22 @@ check("todas las preguntas son texto con signo de pregunta", () => {
   });
 });
 
+check("arrancan con ¿ o con mayúscula y no traen placeholders ni emojis", () => {
+  const placeholder = /\b(lorem|ipsum|xxx|placeholder|tbd|completar|insertar)\b/i;
+  const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/u;
+  LEVELS.forEach((level) => {
+    DECKS[level].questions.forEach((question, index) => {
+      const at = level + "[" + index + "]";
+      assert.ok(
+        question.startsWith("¿") || /^[A-ZÁÉÍÓÚÑ]/.test(question),
+        at + " no arranca con ¿ ni con mayúscula: " + question
+      );
+      assert.ok(!placeholder.test(question), at + " tiene un placeholder: " + question);
+      assert.ok(!emoji.test(question), at + " tiene un emoji: " + question);
+    });
+  });
+});
+
 check("sin repeticiones dentro de cada mazo", () => {
   LEVELS.forEach((level) => {
     const seen = new Map();
@@ -106,18 +142,22 @@ check("sin repeticiones dentro de cada mazo", () => {
   });
 });
 
-check("sin repeticiones entre mazos", () => {
+check("sin repeticiones entre mazos (135 únicas)", () => {
   const seen = new Map();
+  let total = 0;
   LEVELS.forEach((level) => {
     DECKS[level].questions.forEach((question) => {
+      total += 1;
       const key = normalize(question);
       assert.ok(
         !seen.has(key),
         "repetida entre " + seen.get(key) + " y " + level + ": " + question
       );
-      seen.set(key, true);
+      seen.set(key, level);
     });
   });
+  assert.strictEqual(total, PER_DECK * LEVELS.length, "el total no es " + PER_DECK * LEVELS.length);
+  assert.strictEqual(seen.size, PER_DECK * LEVELS.length, "quedaron menos de " + PER_DECK * LEVELS.length + " únicas");
 });
 
 check("los mazos no comparten etiqueta", () => {

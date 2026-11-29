@@ -39,15 +39,16 @@ Los data channels no piden contexto seguro, así que funciona igual sobre `http:
 
 - **El juez nunca ve los autores hasta el final.** Las respuestas se mezclan y se etiquetan A, B, C… Recién en el resultado se muestra quién jugó cada una.
 - **Tiempo por ronda configurable.** Por defecto son 30 segundos (configurable en la sala entre 15s, 20s, 30s o libre). Si se acaba el tiempo con respuestas enviadas, pasa directo al juez; si nadie mandó nada, elige cartas al azar de cada mano para que la mesa no se trabe.
+- **Cuatro niveles de mazo.** Clásico trae humor cotidiano y filoso; Picante suma dobles sentidos y desastres amorosos; Zarpado va por el humor negro y absurdo sin explicitud gráfica; Mezcla combina los tres.
 - **El juez puede apurar.** Si alguien se colgó y no juega, el juez tiene "Ver respuestas" para seguir igual.
 - **Solo se renuevan las cartas jugadas.** Cada jugador arranca con 10 cartas y conserva las que no jugó en su mismo lugar; al pasar de ronda solo se reponen los espacios usados (marcados como *Nueva*). Cuando se agota un mazo, se rebaraja el descarte solo.
 - **El host es la mesa.** Si cierra la pestaña, se corta la partida: es el que tiene el estado y los canales.
 - **Sin cuentas ni métricas.** Nada sale de los navegadores: ni salas, ni puntajes, ni historial.
-- **74 cartas negras y 244 blancas**, escritas en rioplatense. Los textos de la interfaz también, cálidos y breves.
+- **120 cartas negras y 360 blancas**, escritas en rioplatense. Cada nivel individual tiene 40 frases negras y 120 respuestas blancas; Mezcla usa el mazo completo.
 
 ## El mazo
 
-- `data/cards.js`: las cartas. `BLACK` son las frases (con `pick` 1 o 2 para la cantidad de blancas) y `WHITE` las respuestas. Se puede agregar contenido ahí sin tocar el resto.
+- `data/cards.js`: las cartas y metadatos de nivel. `BLACK` son las frases (con `pick` 1 o 2 para la cantidad de blancas) y `WHITE` las respuestas; cada carta tiene su nivel (`clasico`, `picante` o `zarpado`). Se puede agregar contenido ahí sin tocar el resto.
 
 La idea de fondo: reírse de todo un rato, sin que nadie termine ofendido en serio.
 

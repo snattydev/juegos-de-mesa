@@ -289,79 +289,149 @@ function conDatosGlobal(archivo, nombreGlobal) {
   ok(readme.includes("2 a 12"), "yo-nunca/README dice 2 a 12");
 }
 
-// mas-probable: 100 consignas
+// mas-probable: tres intensidades de 45 (135 en total)
 {
   const d = conDatosGlobal(path.join(ROOT, "mas-probable", "data", "prompts.js"), "MAS_PROBABLE_DATA");
-  ok(Array.isArray(d) && d.length === 100, "mas-probable: 100 consignas", `encontré ${Array.isArray(d) ? d.length : typeof d}`);
+  const niveles = ["suave", "media", "picante"];
+  ok(d && typeof d === "object" && !Array.isArray(d), "mas-probable: agrupa consignas por nivel");
+  let total = 0;
+  for (const lvl of niveles) {
+    const prompts = d && d[lvl] && d[lvl].prompts;
+    ok(Array.isArray(prompts) && prompts.length === 45, `mas-probable: ${lvl} tiene 45`, `encontré ${prompts && prompts.length}`);
+    total += Array.isArray(prompts) ? prompts.length : 0;
+  }
+  ok(total === 135, "mas-probable: 135 consignas en total", `encontré ${total}`);
   const readme = leer(path.join(ROOT, "mas-probable", "README.md"));
-  ok(/100 consignas/.test(readme), "mas-probable/README dice 100 consignas", primeraFrase(readme, "consigna"));
+  ok(/45 consignas/.test(readme), "mas-probable/README dice 45 consignas", primeraFrase(readme, "consigna"));
+  ok(/135/.test(readme), "mas-probable/README dice 135", primeraFrase(readme, "135"));
   ok(readme.includes("3 a 12"), "mas-probable/README dice 3 a 12");
 }
 
-// incomodometro: 80 situaciones
+// incomodometro: tres niveles de 40 (120 en total)
 {
   const d = conDatosGlobal(path.join(ROOT, "incomodometro", "data", "prompts.js"), "INCOMODOMETRO_DATA");
-  ok(Array.isArray(d) && d.length === 80, "incomodometro: 80 situaciones", `encontré ${Array.isArray(d) ? d.length : typeof d}`);
+  const niveles = ["leve", "incomodo", "extremo"];
+  ok(d && typeof d === "object" && !Array.isArray(d), "incomodometro: agrupa situaciones por nivel");
+  let total = 0;
+  for (const lvl of niveles) {
+    const prompts = d && d[lvl] && d[lvl].prompts;
+    ok(Array.isArray(prompts) && prompts.length === 40, `incomodometro: ${lvl} tiene 40`, `encontré ${prompts && prompts.length}`);
+    total += Array.isArray(prompts) ? prompts.length : 0;
+  }
+  ok(total === 120, "incomodometro: 120 situaciones en total", `encontré ${total}`);
   const readme = leer(path.join(ROOT, "incomodometro", "README.md"));
-  ok(/80 situaciones/.test(readme), "incomodometro/README dice 80 situaciones", primeraFrase(readme, "situaciones"));
+  ok(/40 situaciones/.test(readme), "incomodometro/README dice 40 situaciones", primeraFrase(readme, "situaciones"));
+  ok(/120/.test(readme), "incomodometro/README dice 120", primeraFrase(readme, "120"));
   ok(readme.includes("3 a 12"), "incomodometro/README dice 3 a 12");
 }
 
-// en-palabras: cuatro mazos de 40
+// en-palabras: cuatro mazos ordenados por nivel (1..4) de 40 preguntas
 {
   const d = conDatosGlobal(path.join(ROOT, "en-palabras", "data", "decks.js"), "EN_PALABRAS_DECKS");
   const mazos = Object.keys(d);
+  const esperado = ["presentacion", "descomprimir", "perspectiva", "profundidad"];
   ok(mazos.length === 4, "en-palabras: 4 mazos", `encontré ${mazos.length}`);
-  for (const [k, v] of Object.entries(d)) {
+  ok(mazos.join(",") === esperado.join(","), "en-palabras: ordenados del nivel 1 al 4", mazos.join(","));
+  esperado.forEach((k, idx) => {
+    const v = d[k];
     const n = (v.questions || v).length;
+    ok(v && v.level === idx + 1, `en-palabras: ${k} tiene level=${idx + 1}`, `encontré ${v && v.level}`);
     ok(n === 40, `en-palabras: ${k} tiene 40`, `encontré ${n}`);
-  }
+  });
   const readme = leer(path.join(ROOT, "en-palabras", "README.md"));
   ok(/40 preguntas/.test(readme), "en-palabras/README dice 40 preguntas", primeraFrase(readme, "preguntas"));
 }
 
-// charadas: 4 categorías de 120 + mezcla
+// charadas: 4 categorías de 120 (40 por dificultad) + mezcla
 {
   const d = conDatosGlobal(path.join(ROOT, "charadas", "data", "words.js"), "CHARADAS_DATA");
   const reales = d.categories.filter((c) => !c.mixed);
+  const diffs = (d.difficulties || []).filter((df) => !df.mixed).map((df) => df.id);
   ok(reales.length === 4, "charadas: 4 categorías reales", `encontré ${reales.length}`);
+  ok(
+    diffs.join(",") === "facil,media,dificil",
+    "charadas: dificultades facil, media y dificil",
+    diffs.join(",")
+  );
+  ok(
+    Array.isArray(d.difficulties) && d.difficulties.some((df) => df.mixed && df.id === "todas"),
+    "charadas: incluye Todas como mixed: true"
+  );
   ok(d.items.length === 480, "charadas: 480 items", `encontré ${d.items.length}`);
+  for (const cat of reales) {
+    for (const diff of diffs) {
+      const n = d.items.filter((item) => item.category === cat.id && item.difficulty === diff).length;
+      ok(n === 40, `charadas: ${cat.id}/${diff} tiene 40`, `encontré ${n}`);
+    }
+  }
   const readme = leer(path.join(ROOT, "charadas", "README.md"));
   ok(/480/.test(readme), "charadas/README dice 480", primeraFrase(readme, "480"));
 }
 
-// ahorcado: cuatro mazos de 40 + mezcla
+// ahorcado: cuatro mazos de 45 (15 por dificultad) + mezcla
 {
   const d = conDatosGlobal(path.join(ROOT, "ahorcado", "data", "words.js"), "AHORCADO_DATA");
   const reales = d.categories.filter((c) => !c.mixed);
+  const diffs = (d.difficulties || []).filter((df) => !df.mixed).map((df) => df.id);
   ok(reales.length === 4, "ahorcado: 4 mazos reales", `encontré ${reales.length}`);
-  ok(d.items.length === 160, "ahorcado: 160 palabras", `encontré ${d.items.length}`);
+  ok(
+    diffs.join(",") === "facil,media,dificil",
+    "ahorcado: dificultades facil, media y dificil",
+    diffs.join(",")
+  );
+  ok(
+    Array.isArray(d.difficulties) && d.difficulties.some((df) => df.mixed && df.id === "todas"),
+    "ahorcado: incluye Todas como mixed: true"
+  );
+  ok(d.items.length === 180, "ahorcado: 180 palabras", `encontré ${d.items.length}`);
   for (const cat of reales) {
     const n = d.items.filter((item) => item.category === cat.id).length;
-    ok(n === 40, `ahorcado: ${cat.id} tiene 40`, `encontré ${n}`);
+    ok(n === 45, `ahorcado: ${cat.id} tiene 45`, `encontré ${n}`);
+    for (const diff of diffs) {
+      const dn = d.items.filter((item) => item.category === cat.id && item.difficulty === diff).length;
+      ok(dn === 15, `ahorcado: ${cat.id}/${diff} tiene 15`, `encontré ${dn}`);
+    }
   }
   const readme = leer(path.join(ROOT, "ahorcado", "README.md"));
-  ok(/Cuatro mazos de 40 palabras/.test(readme), "ahorcado/README dice cuatro mazos de 40 palabras", primeraFrase(readme, "mazos"));
-  ok(/160 en total/.test(readme), "ahorcado/README dice 160 en total", primeraFrase(readme, "160"));
+  ok(/Cuatro mazos de 45 palabras/.test(readme), "ahorcado/README dice cuatro mazos de 45 palabras", primeraFrase(readme, "mazos"));
+  ok(/180 en total/.test(readme), "ahorcado/README dice 180 en total", primeraFrase(readme, "180"));
 }
 
-// después de las doce: 216 cartas
+// después de las doce: 216 cartas (8 solo / 8 grupo / 8 ambos por bucket) y finales distintas
 {
   const d = conDatosGlobal(path.join(ROOT, "despues-de-las-doce", "data", "cards.js"), "DESPUES_DATA");
   ok(d.cards.length === 216, "despues-de-las-doce: 216 cartas", `encontré ${d.cards.length}`);
+  for (const intensity of Object.keys(d.intensities)) {
+    for (const type of Object.keys(d.types)) {
+      for (const aud of Object.keys(d.audiences)) {
+        const n = d.cards.filter((c) => c.intensity === intensity && c.type === type && c.audience === aud).length;
+        ok(n === 8, `despues-de-las-doce: ${intensity}/${type}/${aud} tiene 8`, `encontré ${n}`);
+      }
+    }
+    const fin = d.finalCards && d.finalCards[intensity];
+    ok(Boolean(fin && fin.solo && fin.grupo && fin.solo !== fin.grupo), `despues-de-las-doce: finalCard ${intensity} distinta para solo/grupo`);
+  }
   const readme = leer(path.join(ROOT, "despues-de-las-doce", "README.md"));
   ok(/216 cartas/.test(readme), "despues-de-las-doce/README dice 216 cartas", primeraFrase(readme, "216"));
   ok(!/\+\s*18|mayores de 18/i.test(readme) || readme.includes("Para adultos"),
      "despues-de-las-doce: el aviso de edad es explícito, no colado");
 }
 
-// hdp: 74 negras y 244 blancas
+// hdp: 4 niveles, 120 negras (40 por nivel) y 360 blancas (120 por nivel)
 {
   const cards = require(path.join(ROOT, "hdp", "data", "cards.js"));
-  ok(cards.BLACK.length === 74, "hdp: 74 negras", `encontré ${cards.BLACK.length}`);
-  ok(cards.WHITE.length === 244, "hdp: 244 blancas", `encontré ${cards.WHITE.length}`);
+  const niveles = ["clasico", "picante", "zarpado"];
+  ok(Boolean(cards.LEVELS && cards.LEVELS.mezcla && cards.LEVELS.mezcla.mixed), "hdp: LEVELS define los 4 niveles");
+  ok(cards.BLACK.length === 120, "hdp: 120 negras", `encontré ${cards.BLACK.length}`);
+  ok(cards.WHITE.length === 360, "hdp: 360 blancas", `encontré ${cards.WHITE.length}`);
+  for (const lvl of niveles) {
+    const nb = cards.BLACK.filter((c) => c.level === lvl).length;
+    const nw = cards.WHITE.filter((c) => c.level === lvl).length;
+    ok(nb === 40, `hdp: ${lvl} tiene 40 negras`, `encontré ${nb}`);
+    ok(nw === 120, `hdp: ${lvl} tiene 120 blancas`, `encontré ${nw}`);
+  }
   const readme = leer(path.join(ROOT, "hdp", "README.md"));
-  ok(readme.includes("74") && readme.includes("244"), "hdp/README dice 74 y 244");
+  ok(readme.includes("120") && readme.includes("360"), "hdp/README dice 120 y 360");
 }
 
 /* ---------- 5. coherencia de contenido ---------- */
@@ -373,7 +443,7 @@ const todosLosReadmes = readmes.map((r) => [path.relative(ROOT, r), leer(r)]);
 // las etiquetas de intensidad no llevan edad (decisión del repo)
 for (const [rel, texto] of todosLosReadmes) {
   const sospechosas = texto.split("\n").filter((l) =>
-    /(suave|media|picante|previa|caliente|sin filtro)/i.test(l) && /\+\s*18|mayores de 18/i.test(l)
+    /(suave|media|picante|previa|caliente|sin filtro|cl[aá]sico|zarpado|leve|inc[oó]modo|extremo|al l[ií]mite|f[aá]cil|dif[ií]cil)/i.test(l) && /\+\s*18|mayores de 18/i.test(l)
   );
   ok(sospechosas.length === 0, `${rel}: ninguna intensidad etiquetada con edad`,
      sospechosas[0] && sospechosas[0].trim().slice(0, 60));

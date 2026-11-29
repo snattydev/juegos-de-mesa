@@ -11,8 +11,9 @@ global.window = global;
 require(path.join(__dirname, "..", "data", "prompts.js"));
 require(path.join(__dirname, "..", "assets", "app.js"));
 
-const PROMPTS = global.INCOMODOMETRO_DATA;
+const PROMPTS_DATA = global.INCOMODOMETRO_DATA;
 const logic = global.INCOMODOMETRO_LOGIC;
+const LEVEL_KEYS = ["leve", "incomodo", "extremo"];
 
 let passed = 0;
 
@@ -41,21 +42,28 @@ function players(ids) {
 
 console.log("\nMazo de situaciones");
 
-test("hay exactamente 80 situaciones", () => {
-  assert.ok(Array.isArray(PROMPTS), "INCOMODOMETRO_DATA debe ser un array");
-  assert.equal(PROMPTS.length, 80);
+function allPrompts() {
+  return LEVEL_KEYS.reduce((prompts, key) => prompts.concat(PROMPTS_DATA[key].prompts), []);
+}
+
+function normalize(prompt) {
+  return prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+test("hay tres niveles con 40 situaciones cada uno y 120 en total", () => {
+  assert.deepEqual(Object.keys(PROMPTS_DATA), LEVEL_KEYS);
+  LEVEL_KEYS.forEach((key) => assert.equal(PROMPTS_DATA[key].prompts.length, 40, key));
+  assert.equal(allPrompts().length, 120);
+  assert.deepEqual(logic.LEVELS, ["leve", "incomodo", "extremo", "mezcla"]);
 });
 
-test("las 80 situaciones son únicas (aun sin mayúsculas ni acentos)", () => {
-  const normalized = PROMPTS.map((prompt) =>
-    prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-  );
-  assert.equal(new Set(PROMPTS).size, 80);
-  assert.equal(new Set(normalized).size, 80);
+test("las 120 situaciones son únicas después de normalizarlas", () => {
+  const prompts = allPrompts();
+  assert.equal(new Set(prompts.map(normalize)).size, 120);
 });
 
-test("cada situación es una frase limpia y completa", () => {
-  PROMPTS.forEach((prompt) => {
+test("cada situación completa la pregunta, empieza en minúscula y no lleva puntuación final", () => {
+  allPrompts().forEach((prompt) => {
     assert.equal(typeof prompt, "string");
     assert.equal(prompt, prompt.trim(), "sin espacios en los bordes: " + prompt);
     assert.ok(prompt.length >= 12, "situación demasiado corta: " + prompt);
@@ -64,32 +72,57 @@ test("cada situación es una frase limpia y completa", () => {
   });
 });
 
-test("no hay contenido sexual explícito ni violento en la lista", () => {
-  const banned = [/\bsexo\b/i, /\bsexual/i, /\bcoger\b/i, /\bmatar\b/i, /\bsangre\b/i, /\bdesnud/i, /\bpija\b/i];
-  PROMPTS.forEach((prompt) => {
-    banned.forEach((pattern) => {
-      assert.ok(!pattern.test(prompt), "contenido bloqueado " + pattern + " en: " + prompt);
-    });
+test("no hay palabras de crueldad, violencia ni explicitud", () => {
+  const banned = [
+    /\bsexo\b/i, /\bsexual/i, /\bcoger\b/i, /\bmatar\b/i, /\bsangre\b/i,
+    /\bdesnud/i, /\bpija\b/i, /\bcruel/i, /\bhumill/i, /\bmaltrato\b/i,
+    /\bviolenc/i, /\bagredir\b/i, /\bgolpe/i, /\bviol(ar|ación)\b/i
+  ];
+  allPrompts().forEach((prompt) => {
+    banned.forEach((pattern) => assert.ok(!pattern.test(prompt), "contenido bloqueado " + pattern + " en: " + prompt));
   });
 });
 
 console.log("\nMazo y repeticiones");
 
-test("createDeck devuelve las 80 situaciones mezcladas sin mutar el original", () => {
-  const original = PROMPTS.slice();
-  const deck = logic.createDeck(PROMPTS, seededRandom(2024));
-
-  assert.equal(deck.length, 80);
-  assert.equal(new Set(deck).size, 80);
-  assert.notDeepEqual(deck, original, "el orden debería cambiar con esta semilla");
-  assert.deepEqual(PROMPTS, original, "el mazo original no se toca");
+test("buildPrompts devuelve 40 situaciones por nivel y las 120 para mezcla", () => {
+  LEVEL_KEYS.forEach((key) => assert.equal(logic.buildPrompts(PROMPTS_DATA, key).length, 40, key));
+  assert.equal(logic.buildPrompts(PROMPTS_DATA, "mezcla").length, 120);
+  assert.deepEqual(logic.buildPrompts(PROMPTS_DATA, "leve"), PROMPTS_DATA.leve.prompts);
 });
 
-test("una partida completa de 80 rondas no repite ninguna situación", () => {
-  const queue = logic.createDeck(PROMPTS, seededRandom(7));
+test("createDeck mezcla 40 situaciones sin mutar el nivel original", () => {
+  const original = logic.buildPrompts(PROMPTS_DATA, "leve");
+  const deck = logic.createDeck(original, seededRandom(2024));
+
+  assert.equal(deck.length, 40);
+  assert.equal(new Set(deck).size, 40);
+  assert.notDeepEqual(deck, original, "el orden debería cambiar con esta semilla");
+  assert.deepEqual(original, PROMPTS_DATA.leve.prompts, "el mazo original no se toca");
+});
+
+test("una partida completa de 40 rondas no repite ninguna situación", () => {
+  LEVEL_KEYS.forEach((key) => {
+    const queue = logic.createDeck(logic.buildPrompts(PROMPTS_DATA, key), seededRandom(7));
+    const seen = new Set();
+
+    for (let round = 0; round < 40; round += 1) {
+      assert.ok(queue.length > 0, key + ": el mazo se agotó antes de la ronda " + (round + 1));
+      const prompt = queue.shift();
+      assert.ok(!seen.has(prompt), key + ": situación repetida en la ronda " + (round + 1) + ": " + prompt);
+      seen.add(prompt);
+    }
+
+    assert.equal(queue.length, 0, key);
+    assert.equal(seen.size, 40, key);
+  });
+});
+
+test("una partida completa de 120 rondas en mezcla no repite ninguna situación", () => {
+  const queue = logic.createDeck(logic.buildPrompts(PROMPTS_DATA, "mezcla"), seededRandom(17));
   const seen = new Set();
 
-  for (let round = 0; round < 80; round += 1) {
+  for (let round = 0; round < 120; round += 1) {
     assert.ok(queue.length > 0, "el mazo se agotó antes de la ronda " + (round + 1));
     const prompt = queue.shift();
     assert.ok(!seen.has(prompt), "situación repetida en la ronda " + (round + 1) + ": " + prompt);
@@ -97,13 +130,14 @@ test("una partida completa de 80 rondas no repite ninguna situación", () => {
   }
 
   assert.equal(queue.length, 0);
-  assert.equal(seen.size, 80);
+  assert.equal(seen.size, 120);
 });
 
 test("la mezcla es determinista con la misma semilla", () => {
-  const first = logic.createDeck(PROMPTS, seededRandom(99));
-  const second = logic.createDeck(PROMPTS, seededRandom(99));
-  const other = logic.createDeck(PROMPTS, seededRandom(80));
+  const prompts = logic.buildPrompts(PROMPTS_DATA, "mezcla");
+  const first = logic.createDeck(prompts, seededRandom(99));
+  const second = logic.createDeck(prompts, seededRandom(99));
+  const other = logic.createDeck(prompts, seededRandom(80));
 
   assert.deepEqual(first, second);
   assert.notDeepEqual(first, other);

@@ -20,15 +20,21 @@
     return arr;
   }
 
-  function buildPoolFrom(data, category) {
+  function buildPoolFrom(data, category, difficulty) {
     if (!data || !Array.isArray(data.categories) || !Array.isArray(data.items)) {
       return [];
     }
     const meta = data.categories.find((cat) => cat.id === category);
-    const items = meta && meta.mixed
+    let items = meta && meta.mixed
       ? data.items
       : data.items.filter((item) => item.category === category);
-    return items.map((item) => ({ text: item.text, category: item.category }));
+    const difficultyMeta = Array.isArray(data.difficulties)
+      ? data.difficulties.find((item) => item.id === difficulty)
+      : null;
+    if (difficulty && difficulty !== "todas" && !(difficultyMeta && difficultyMeta.mixed)) {
+      items = items.filter((item) => item.difficulty === difficulty);
+    }
+    return items.map((item) => ({ text: item.text, category: item.category, difficulty: item.difficulty }));
   }
 
   function evaluateTilt(beta, baseline, locked, threshold, release) {
@@ -88,9 +94,12 @@
 
   const CATEGORY_BY_ID = {};
   DATA.categories.forEach((cat) => { CATEGORY_BY_ID[cat.id] = cat; });
+  const DIFFICULTY_BY_ID = {};
+  (DATA.difficulties || []).forEach((difficulty) => { DIFFICULTY_BY_ID[difficulty.id] = difficulty; });
 
   const state = {
     category: "mezcla",
+    difficulty: "todas",
     duration: 60,
     queue: [],
     index: 0,
@@ -113,6 +122,7 @@
   const viewEnd = document.getElementById("viewEnd");
 
   const catChips = document.getElementById("catChips");
+  const diffGroup = document.getElementById("diffGroup");
   const durGroup = document.getElementById("durGroup");
   const recordNote = document.getElementById("recordNote");
   const startBtn = document.getElementById("startBtn");
@@ -185,8 +195,12 @@
     return out;
   }
 
-  function bestFor(category) {
-    return readRecords()[category] || 0;
+  function recordKey(category, difficulty) {
+    return difficulty === "todas" ? category : category + ":" + difficulty;
+  }
+
+  function bestFor(category, difficulty) {
+    return readRecords()[recordKey(category, difficulty)] || 0;
   }
 
   // ---------- Vistas ----------
@@ -201,7 +215,7 @@
   }
 
   function refreshRecordNote() {
-    const best = bestFor(state.category);
+    const best = bestFor(state.category, state.difficulty);
     recordNote.textContent = best > 0 ? "Mejor marca: " + best : "Sin marca todavía";
   }
 
@@ -240,6 +254,29 @@
     persistSetup();
   }
 
+  function buildDifficulties() {
+    (DATA.difficulties || []).forEach((difficulty) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seg-btn";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(difficulty.id === state.difficulty));
+      btn.dataset.difficulty = difficulty.id;
+      btn.textContent = difficulty.label;
+      btn.addEventListener("click", () => selectDifficulty(difficulty.id));
+      diffGroup.appendChild(btn);
+    });
+  }
+
+  function selectDifficulty(id) {
+    state.difficulty = id;
+    Array.prototype.forEach.call(diffGroup.children, (btn) => {
+      btn.setAttribute("aria-checked", String(btn.dataset.difficulty === id));
+    });
+    refreshRecordNote();
+    persistSetup();
+  }
+
   function buildDurations() {
     DURATIONS.forEach((seconds) => {
       const btn = document.createElement("button");
@@ -263,7 +300,7 @@
   }
 
   function persistSetup() {
-    writeJSON(STORE.setup, { category: state.category, duration: state.duration });
+    writeJSON(STORE.setup, { category: state.category, difficulty: state.difficulty, duration: state.duration });
   }
 
   function restoreSetup() {
@@ -271,6 +308,9 @@
     if (!saved || typeof saved !== "object") return;
     if (saved.category && CATEGORY_BY_ID[saved.category]) {
       state.category = saved.category;
+    }
+    if (saved.difficulty && DIFFICULTY_BY_ID[saved.difficulty]) {
+      state.difficulty = saved.difficulty;
     }
     const duration = Number(saved.duration);
     if (DURATIONS.indexOf(duration) !== -1) {
@@ -280,13 +320,25 @@
 
   // ---------- Mazo ----------
 
-  function buildPool(category) {
-    return buildPoolFrom(DATA, category);
+  function buildPool(category, difficulty) {
+    return buildPoolFrom(DATA, category, difficulty);
   }
 
   function labelOf(category) {
     const cat = CATEGORY_BY_ID[category];
     return cat ? cat.label : "";
+  }
+
+  function difficultyLabelOf(difficulty) {
+    const meta = DIFFICULTY_BY_ID[difficulty];
+    return meta ? meta.label : "";
+  }
+
+  function stageLabelOf(category) {
+    const label = labelOf(category);
+    return state.difficulty === "todas"
+      ? label
+      : label + " · " + difficultyLabelOf(state.difficulty);
   }
 
   function colorOf(category) {
@@ -300,7 +352,7 @@
     countdown.token += 1;
     const token = countdown.token;
 
-    state.queue = shuffle(buildPool(state.category));
+    state.queue = shuffle(buildPool(state.category, state.difficulty));
     state.index = 0;
     state.hits = [];
     state.passes = [];
@@ -313,7 +365,7 @@
     paintScore();
     paintTimer(state.duration);
     wordEl.textContent = "";
-    stageCat.textContent = labelOf(state.category);
+    stageCat.textContent = stageLabelOf(state.category);
     stage.style.setProperty("--cat", colorOf(state.category));
 
     countdownEl.hidden = false;
@@ -406,7 +458,7 @@
     }
 
     wordEl.textContent = item.text.charAt(0).toUpperCase() + item.text.slice(1);
-    stageCat.textContent = labelOf(item.category);
+    stageCat.textContent = stageLabelOf(item.category);
     stage.style.setProperty("--cat", colorOf(item.category));
 
     // El sensor NO se reancla acá: la referencia es la postura neutra de la
@@ -427,8 +479,9 @@
       const recent = state.hits.concat(state.passes).slice(-24);
       const seen = {};
       recent.forEach((item) => { seen[item.text] = true; });
-      const rest = buildPool(state.category).filter((item) => !seen[item.text]);
-      state.queue = shuffle(rest.length ? rest : buildPool(state.category));
+      const pool = buildPool(state.category, state.difficulty);
+      const rest = pool.filter((item) => !seen[item.text]);
+      state.queue = shuffle(rest.length ? rest : pool);
       state.index = 0;
     }
 
@@ -523,11 +576,12 @@
     releaseWakeLock();
 
     const total = state.hits.length;
-    const previous = bestFor(state.category);
+    const key = recordKey(state.category, state.difficulty);
+    const previous = bestFor(state.category, state.difficulty);
 
     if (total > 0 && total > previous) {
       const records = readRecords();
-      records[state.category] = total;
+      records[key] = total;
       writeJSON(STORE.records, records);
     }
 
@@ -858,6 +912,7 @@
 
   restoreSetup();
   buildCategoryChips();
+  buildDifficulties();
   buildDurations();
   paintSensor();
   refreshRecordNote();

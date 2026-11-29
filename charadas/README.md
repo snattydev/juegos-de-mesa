@@ -6,12 +6,12 @@ Sitio estático: se abre `index.html` con doble clic o se sirve la carpeta. No h
 
 ## Cómo se juega
 
-1. Elegís categoría y duración (60, 90 o 120 segundos).
+1. Elegís categoría, dificultad y duración (60, 90 o 120 segundos).
 2. Cuenta regresiva de 3 a 1 y arranca el reloj.
 3. El grupo hace mímica y el que tiene el celular adivina. **Alcancé** suma uno; **Paso** no resta.
 4. Al terminar el tiempo ves la lista de acertadas y salteadas, el total y la mejor marca de esa categoría.
 
-Los récords se guardan por categoría en `localStorage`, junto con la última categoría y duración usadas.
+Los récords se guardan por categoría y dificultad en `localStorage` (Todas conserva las marcas anteriores), junto con los últimos ajustes usados.
 
 ### Sensor de inclinación (opcional)
 
@@ -23,7 +23,7 @@ La referencia es la postura neutra al arrancar la ronda: 42° de inclinación di
 
 ## Contenido
 
-4 mazos de 120 items: **Películas y series**, **Objetos**, **Animales** y **Acciones**. **Mezcla** no es un quinto mazo: es una categoría compuesta (`mixed: true`) que juega los 480 items juntos. Todo vive en `data/words.js` (`window.CHARADAS_DATA`).
+4 categorías de 120 items (480 en total): **Películas y series**, **Objetos**, **Animales** y **Acciones**. Cada una tiene 40 items por dificultad: **Fácil**, **Media** y **Difícil**. **Todas** combina las tres dificultades; **Mezcla** no es un quinto mazo, sino una categoría compuesta (`mixed: true`) que combina las cuatro categorías. Todo vive en `data/words.js` (`window.CHARADAS_DATA`).
 
 ## Estructura
 

@@ -103,6 +103,16 @@
             <button class="seg-btn" type="button" role="radio" data-seconds="0" aria-checked="false">Libre</button>
           </div>
         </div>
+        <div class="settings-row settings-row-stack">
+          <span class="field-label" id="levelSettingLabel">Nivel del mazo</span>
+          <div class="segmented segmented-4" id="levelGroup" role="radiogroup" aria-labelledby="levelSettingLabel">
+            <button class="seg-btn" type="button" role="radio" data-level="clasico" aria-checked="false">Clásico</button>
+            <button class="seg-btn" type="button" role="radio" data-level="picante" aria-checked="false">Picante</button>
+            <button class="seg-btn" type="button" role="radio" data-level="zarpado" aria-checked="false">Zarpado</button>
+            <button class="seg-btn" type="button" role="radio" data-level="mezcla" aria-checked="true">Mezcla</button>
+          </div>
+          <p class="hint" id="levelHint"></p>
+        </div>
         <button class="btn btn-primary btn-xl" id="startBtn" type="button">Empezar</button>
         <p class="hint" id="startHint">Se necesitan al menos 3 jugadores.</p>
       </div>
@@ -200,9 +210,9 @@
       <li><strong>Cada ronda, uno es el juez</strong> y lee la frase en voz alta.</li>
       <li><strong>Todos eligen cartas de su mano</strong> (10 cartas, con 30s por ronda por defecto) para completar la frase. En la siguiente ronda solo se renuevan las que usaste.</li>
       <li><strong>El juez elige la que más le gusta</strong> sin saber de quién es. Quien la jugó suma un punto.</li>
-      <li><strong>El juez va rotando</strong> y gana quien primero junta los puntos acordados.</li>
+      <li><strong>El juez va rotando</strong> y gana quien primero junta los puntos acordados. Antes de empezar, el host elige el mazo: Clásico, Picante, Zarpado o Mezcla.</li>
     </ol>
-    <p class="dialog-tip">Es un juego de juntada: humor picante, pero sin violencia explícita ni sexo gráfico. Si una carta no va para la mesa, se cambia y listo.</p>
+    <p class="dialog-tip">Clásico va con humor ácido de todos los días; Picante suma doble sentido y desastres amorosos; Zarpado se mete con humor negro y absurdo, sin explicitud gráfica; Mezcla combina todo. Si una carta no va para la mesa, se cambia y listo.</p>
     <div class="dialog-actions">
       <button class="btn btn-primary btn-xl" id="closeHowBtn">Entendido</button>
     </div>

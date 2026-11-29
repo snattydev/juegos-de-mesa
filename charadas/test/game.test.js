@@ -63,7 +63,9 @@ function check(name, fn) {
 
 const { data: DATA, core: CORE } = loadSandbox();
 const REAL = DATA.categories.filter((c) => !c.mixed);
+const DIFFICULTIES = DATA.difficulties.filter((difficulty) => !difficulty.mixed);
 const PER_DECK = 120;
+const PER_DIFFICULTY = 40;
 
 console.log("\nContenido");
 
@@ -76,6 +78,17 @@ check("expone cinco categorías, cuatro reales y Mezcla compuesta", () => {
   assert.equal(mixed[0].id, "mezcla");
 });
 
+check("expone Todas y las tres dificultades reales", () => {
+  assert.ok(Array.isArray(DATA.difficulties));
+  assert.equal(DATA.difficulties.length, 4);
+  assert.equal(DATA.difficulties.map((difficulty) => difficulty.id).join(","), "todas,facil,media,dificil");
+  assert.equal(DATA.difficulties[0].id, "todas");
+  assert.equal(DATA.difficulties[0].label, "Todas");
+  assert.equal(DATA.difficulties[0].mixed, true);
+  assert.equal(DIFFICULTIES.map((difficulty) => difficulty.label).join(","), "Fácil,Media,Difícil");
+  assert.ok(DIFFICULTIES.every((difficulty) => !difficulty.mixed));
+});
+
 check("cada categoría real tiene " + PER_DECK + " items y son 480 en total", () => {
   assert.equal(DATA.items.length, 480);
   REAL.forEach((cat) => {
@@ -84,11 +97,24 @@ check("cada categoría real tiene " + PER_DECK + " items y son 480 en total", ()
   });
 });
 
+check("cada categoría tiene 40 items de cada dificultad", () => {
+  REAL.forEach((cat) => {
+    DIFFICULTIES.forEach((difficulty) => {
+      const count = DATA.items.filter((item) => item.category === cat.id && item.difficulty === difficulty.id).length;
+      assert.equal(count, PER_DIFFICULTY, cat.id + "/" + difficulty.id + " tiene " + count);
+    });
+  });
+  DIFFICULTIES.forEach((difficulty) => {
+    assert.equal(DATA.items.filter((item) => item.difficulty === difficulty.id).length, 160);
+  });
+});
+
 check("ningún item pertenece a Mezcla y todos tienen categoría válida", () => {
   const realIds = new Set(REAL.map((c) => c.id));
   DATA.items.forEach((item) => {
     assert.notEqual(item.category, "mezcla");
     assert.ok(realIds.has(item.category), "categoría desconocida: " + item.category);
+    assert.ok(DIFFICULTIES.some((difficulty) => difficulty.id === item.difficulty), "dificultad desconocida: " + item.difficulty);
     assert.equal(typeof item.text, "string");
     assert.ok(item.text.trim().length > 0);
   });
@@ -115,14 +141,24 @@ check("shuffle no muta el array original y conserva los elementos", () => {
   assert.deepEqual(out.slice().sort(), snapshot.slice().sort());
 });
 
-check("buildPool arma 120 items por categoría real y 480 para Mezcla", () => {
+check("buildPool filtra todas las combinaciones de categoría y dificultad", () => {
   REAL.forEach((cat) => {
-    const pool = CORE.buildPool(DATA, cat.id);
-    assert.equal(pool.length, 120);
-    assert.ok(pool.every((item) => item.category === cat.id));
+    DIFFICULTIES.forEach((difficulty) => {
+      const pool = CORE.buildPool(DATA, cat.id, difficulty.id);
+      assert.equal(pool.length, PER_DIFFICULTY);
+      assert.ok(pool.every((item) => item.category === cat.id && item.difficulty === difficulty.id));
+    });
+    const all = CORE.buildPool(DATA, cat.id, "todas");
+    assert.equal(all.length, PER_DECK);
+    assert.equal(CORE.buildPool(DATA, cat.id).length, PER_DECK);
   });
-  const mixed = CORE.buildPool(DATA, "mezcla");
-  assert.equal(mixed.length, 480);
+  DIFFICULTIES.forEach((difficulty) => {
+    const pool = CORE.buildPool(DATA, "mezcla", difficulty.id);
+    assert.equal(pool.length, 160);
+    assert.ok(pool.every((item) => item.difficulty === difficulty.id));
+  });
+  assert.equal(CORE.buildPool(DATA, "mezcla", "todas").length, 480);
+  assert.equal(CORE.buildPool(DATA, "mezcla").length, 480);
 });
 
 check("evaluateTilt dispara acierto arriba, paso abajo y bloquea hasta volver al centro", () => {

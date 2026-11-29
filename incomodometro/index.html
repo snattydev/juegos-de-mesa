@@ -48,6 +48,17 @@
         <p class="players-hint" id="playersHint">Anotá de 3 a 12. El orden de la lista es el orden en que se pasa el celular.</p>
       </section>
 
+      <section class="levels" aria-labelledby="levelLabel">
+        <h2 class="section-label" id="levelLabel">Nivel de incomodidad</h2>
+        <div class="segmented" id="levelGroup" role="radiogroup" aria-labelledby="levelLabel">
+          <button class="seg-btn" type="button" data-level="leve" role="radio" aria-checked="true">Leve</button>
+          <button class="seg-btn" type="button" data-level="incomodo" role="radio" aria-checked="false">Incómodo</button>
+          <button class="seg-btn" type="button" data-level="extremo" role="radio" aria-checked="false">Al límite</button>
+          <button class="seg-btn" type="button" data-level="mezcla" role="radio" aria-checked="false">Mezcla</button>
+        </div>
+        <p class="level-hint" id="levelHint">Torpezas cotidianas y momentos raros de sobremesa.</p>
+      </section>
+
       <div class="setup-actions">
         <button class="btn btn-primary btn-xl" id="startBtn" type="button" disabled>Empezar</button>
         <p class="start-hint" id="startHint" aria-live="polite">Faltan 3 jugadores.</p>
@@ -67,7 +78,7 @@
         </button>
         <div class="topbar-meta">
           <span class="round-label" id="roundLabel">Ronda 1</span>
-          <span class="round-sub" id="roundSub">Quedan 80 situaciones</span>
+          <span class="round-sub" id="roundSub">Quedan 40 situaciones</span>
         </div>
         <button class="icon-btn" id="rankingBtn" type="button" aria-label="Ver el ranking de incomodidad">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -184,7 +195,7 @@
   <dialog id="howDialog">
     <h2 class="dialog-title">Cómo se juega</h2>
     <ol class="steps">
-      <li><strong>Anotá a los jugadores.</strong> De 3 a 12. La lista queda guardada para la próxima juntada.</li>
+      <li><strong>Anotá a los jugadores y elegí el nivel.</strong> Hay tres niveles de incomodidad o podés mezclar las 120 situaciones. La lista queda guardada para la próxima juntada.</li>
       <li><strong>Lean la situación en voz alta.</strong> Todos piensan lo mismo: ¿quién incomoda más cuando…?</li>
       <li><strong>El celular va de mano en mano.</strong> Cada uno toca un nombre en secreto y confirma. La pantalla de "pasale el celular" tapa la elección anterior.</li>
       <li><strong>Se revelan los votos y el termómetro.</strong> El más votado se lleva la ronda y suma en el ranking de incomodidad.</li>

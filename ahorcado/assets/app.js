@@ -15,6 +15,7 @@ const MAX_MISSES = RULES.MAX_MISSES;
 const LETTERS = RULES.LETTERS;
 const KEY = {
   deck: "ahorcado-deck",
+  difficulty: "ahorcado-difficulty",
   best: "ahorcado-best"
 };
 
@@ -22,26 +23,23 @@ const KEY = {
 
 const DECKS = {};
 DATA.categories.forEach((cat) => {
-  DECKS[cat.id] = { label: cat.label, color: cat.color, mixed: Boolean(cat.mixed), words: [] };
+  DECKS[cat.id] = { label: cat.label, color: cat.color, mixed: Boolean(cat.mixed) };
 });
 
-DATA.items.forEach((item) => {
-  if (DECKS[item.category]) DECKS[item.category].words.push(item.word);
-});
-
-// Mezcla no tiene palabras propias: junta las de los mazos reales.
-const ALL_WORDS = DATA.items.map((item) => item.word);
-Object.keys(DECKS).forEach((id) => {
-  if (DECKS[id].mixed) DECKS[id].words = ALL_WORDS.slice();
+const DIFFICULTIES = {};
+DATA.difficulties.forEach((difficulty) => {
+  DIFFICULTIES[difficulty.id] = difficulty;
 });
 
 const DECK_ORDER = DATA.categories.map((cat) => cat.id);
+const DIFFICULTY_ORDER = DATA.difficulties.map((difficulty) => difficulty.id);
 const DEFAULT_DECK = DECK_ORDER.find((id) => DECKS[id].mixed) || DECK_ORDER[0];
 
 /* ---------- estado ---------- */
 
 const state = {
   deck: DEFAULT_DECK,
+  difficulty: "todas",
   queue: [],
   round: null,
   revealed: false,
@@ -54,6 +52,7 @@ const state = {
 const viewHome = document.getElementById("viewHome");
 const viewGame = document.getElementById("viewGame");
 const deckChips = document.getElementById("deckChips");
+const diffGroup = document.getElementById("diffGroup");
 const startBtn = document.getElementById("startBtn");
 const howBtn = document.getElementById("howBtn");
 const howDialog = document.getElementById("howDialog");
@@ -137,6 +136,35 @@ function syncChips() {
   });
 }
 
+function buildDifficultyButtons() {
+  DIFFICULTY_ORDER.forEach((id) => {
+    const difficulty = DIFFICULTIES[id];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "seg-btn";
+    button.dataset.difficulty = id;
+    button.setAttribute("role", "radio");
+    button.textContent = difficulty.label;
+    button.addEventListener("click", () => selectDifficulty(id));
+    diffGroup.appendChild(button);
+  });
+}
+
+function selectDifficulty(id) {
+  if (!DIFFICULTIES[id]) return;
+  state.difficulty = id;
+  save(KEY.difficulty, id);
+  syncDifficulties();
+}
+
+function syncDifficulties() {
+  Array.from(diffGroup.children).forEach((button) => {
+    const selected = button.dataset.difficulty === state.difficulty;
+    button.setAttribute("aria-checked", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  });
+}
+
 function renderHome() {
   recordLine.textContent = "Racha: " + state.streak + " · Mejor: " + state.best;
 }
@@ -156,7 +184,7 @@ function startDeck(id) {
   state.deck = id;
   save(KEY.deck, id);
   syncChips();
-  state.queue = shuffle(DECKS[id].words);
+  state.queue = shuffle(RULES.filterWords(DATA, state.deck, state.difficulty));
   viewHome.hidden = true;
   viewGame.hidden = false;
   window.scrollTo(0, 0);
@@ -165,7 +193,7 @@ function startDeck(id) {
 
 function nextWord() {
   if (state.queue.length === 0) {
-    state.queue = shuffle(DECKS[state.deck].words);
+    state.queue = shuffle(RULES.filterWords(DATA, state.deck, state.difficulty));
   }
 
   state.round = RULES.start(state.queue.shift());
@@ -328,7 +356,11 @@ function render() {
     part.classList.toggle("on", index < wrong);
   });
 
-  gameDeck.textContent = DECKS[state.deck].label;
+  const deckLabel = DECKS[state.deck].label;
+  const difficultyLabel = DIFFICULTIES[state.difficulty].label;
+  gameDeck.textContent = state.difficulty === "todas"
+    ? deckLabel
+    : deckLabel + " · " + difficultyLabel;
   gameStreak.textContent = "Racha " + state.streak;
 }
 
@@ -394,5 +426,10 @@ try { savedDeck = localStorage.getItem(KEY.deck); } catch (e) {}
 if (savedDeck && DECKS[savedDeck]) state.deck = savedDeck;
 
 buildChips();
+buildDifficultyButtons();
 syncChips();
+let savedDifficulty = null;
+try { savedDifficulty = localStorage.getItem(KEY.difficulty); } catch (e) {}
+if (savedDifficulty && DIFFICULTIES[savedDifficulty]) state.difficulty = savedDifficulty;
+syncDifficulties();
 renderHome();

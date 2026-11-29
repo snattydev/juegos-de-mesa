@@ -5,12 +5,13 @@ Juego de juntada con votación secreta. Se lee una consigna, el celular circula 
 ## Cómo se juega
 
 1. Anotá de 3 a 12 jugadores. La lista queda guardada en el navegador para la próxima.
-2. Se muestra la consigna: "¿Quién es más probable que…?" Todos la leen en voz alta.
-3. El celular arranca por el primero de la lista. Cada jugador toca un nombre en secreto, confirma y pasa el teléfono. Una pantalla intermedia tapa la elección anterior.
-4. Cuando votaron todos, se revelan las barras ordenadas de más a menos votos, con el más votado destacado.
-5. "Siguiente ronda" reparte otra consigna. El botón del trofeo (o el final del mazo) muestra el ranking acumulado: cuántas veces cada uno salió el más votado.
+2. Elegí una de las tres intensidades o Mezcla para combinar todo el mazo.
+3. Se muestra la consigna: "¿Quién es más probable que…?" Todos la leen en voz alta.
+4. El celular arranca por el primero de la lista. Cada jugador toca un nombre en secreto, confirma y pasa el teléfono. Una pantalla intermedia tapa la elección anterior.
+5. Cuando votaron todos, se revelan las barras ordenadas de más a menos votos, con el más votado destacado.
+6. "Siguiente ronda" reparte otra consigna. El botón del trofeo (o el final del mazo) muestra el ranking acumulado: cuántas veces cada uno salió el más votado.
 
-Son 100 consignas: 100 rondas como máximo.
+Hay tres intensidades de 45 consignas cada una (135 en total): Suave, Media y Picante. Mezcla reúne las 135 y permite jugar hasta 135 rondas.
 
 ## Decisiones del juego
 
@@ -28,7 +29,7 @@ Son 100 consignas: 100 rondas como máximo.
 - `AGENTS.md`: convenciones para editarlo.
 - `assets/app.js`: estado de la partida, DOM y la lógica pura de conteo (`window.MAS_PROBABLE_LOGIC`).
 - `assets/styles.css`: todo el estilo, mobile-first, con variables CSS.
-- `data/prompts.js`: las 100 consignas en `window.MAS_PROBABLE_DATA`.
+- `data/prompts.js`: tres intensidades de 45 consignas en `window.MAS_PROBABLE_DATA`.
 - `test/game.test.js`: chequeos de contenido y de conteo, sin dependencias.
 
 ## Verificación
@@ -36,3 +37,5 @@ Son 100 consignas: 100 rondas como máximo.
 ```sh
 node test/game.test.js
 ```
+
+No requiere dependencias ni proceso de build.

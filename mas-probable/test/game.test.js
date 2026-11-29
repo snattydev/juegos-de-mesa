@@ -41,32 +41,44 @@ function players(ids) {
 
 console.log("\nMazo de consignas");
 
-test("hay exactamente 100 consignas", () => {
-  assert.ok(Array.isArray(PROMPTS), "MAS_PROBABLE_DATA debe ser un array");
-  assert.equal(PROMPTS.length, 100);
+const LEVELS = ["suave", "media", "picante"];
+const ALL_PROMPTS = LEVELS.flatMap((level) => PROMPTS[level].prompts);
+
+test("hay tres niveles con 45 consignas cada uno", () => {
+  assert.deepEqual(Object.keys(PROMPTS), ["suave", "media", "picante"]);
+  LEVELS.forEach((level) => {
+    assert.equal(PROMPTS[level].prompts.length, 45, level + " debe tener 45 consignas");
+    assert.ok(PROMPTS[level].label);
+    assert.ok(PROMPTS[level].hint);
+    assert.ok(PROMPTS[level].color);
+  });
+  assert.equal(ALL_PROMPTS.length, 135);
 });
 
-test("las 100 consignas son únicas (aun sin mayúsculas ni acentos)", () => {
-  const normalized = PROMPTS.map((prompt) =>
+test("las 135 consignas son únicas (aun sin mayúsculas ni acentos)", () => {
+  const normalized = ALL_PROMPTS.map((prompt) =>
     prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   );
-  assert.equal(new Set(PROMPTS).size, 100);
-  assert.equal(new Set(normalized).size, 100);
+  assert.equal(new Set(ALL_PROMPTS).size, 135);
+  assert.equal(new Set(normalized).size, 135);
 });
 
 test("cada consigna es una frase limpia y completa", () => {
-  PROMPTS.forEach((prompt) => {
-    assert.equal(typeof prompt, "string");
-    assert.equal(prompt, prompt.trim(), "sin espacios en los bordes: " + prompt);
-    assert.ok(prompt.length >= 12, "consigna demasiado corta: " + prompt);
-    assert.equal(prompt[0], prompt[0].toLowerCase(), "empieza en minúscula: " + prompt);
-    assert.ok(!/[.!?]$/.test(prompt), "sin puntuación final: " + prompt);
+  LEVELS.forEach((level) => {
+    PROMPTS[level].prompts.forEach((prompt) => {
+      assert.equal(typeof prompt, "string");
+      assert.equal(prompt, prompt.trim(), "sin espacios en los bordes: " + prompt);
+      assert.ok(prompt.length >= 12, "consigna demasiado corta: " + prompt);
+      assert.equal(prompt[0], prompt[0].toLowerCase(), "empieza en minúscula: " + prompt);
+      assert.ok(!/[.!?]$/.test(prompt), "sin puntuación final: " + prompt);
+      assert.ok(!/[A-ZÁÉÍÓÚÜÑ]/.test(prompt), "todo en minúscula: " + prompt);
+    });
   });
 });
 
 test("no hay contenido sexual explícito ni violento en la lista", () => {
   const banned = [/\bsexo\b/i, /\bsexual/i, /\bcoger\b/i, /\bmatar\b/i, /\bsangre\b/i, /\bdesnud/i, /\bpija\b/i];
-  PROMPTS.forEach((prompt) => {
+  ALL_PROMPTS.forEach((prompt) => {
     banned.forEach((pattern) => {
       assert.ok(!pattern.test(prompt), "contenido bloqueado " + pattern + " en: " + prompt);
     });
@@ -75,21 +87,30 @@ test("no hay contenido sexual explícito ni violento en la lista", () => {
 
 console.log("\nMazo y repeticiones");
 
-test("createDeck devuelve las 100 consignas mezcladas sin mutar el original", () => {
-  const original = PROMPTS.slice();
-  const deck = logic.createDeck(PROMPTS, seededRandom(2024));
-
-  assert.equal(deck.length, 100);
-  assert.equal(new Set(deck).size, 100);
-  assert.notDeepEqual(deck, original, "el orden debería cambiar con esta semilla");
-  assert.deepEqual(PROMPTS, original, "el mazo original no se toca");
+test("buildPrompts devuelve 45 por nivel y 135 para Mezcla", () => {
+  LEVELS.forEach((level) => {
+    assert.equal(logic.buildPrompts(PROMPTS, level).length, 45, level);
+  });
+  assert.deepEqual(logic.LEVELS, ["suave", "media", "picante", "mezcla"]);
+  assert.equal(logic.buildPrompts(PROMPTS, "mezcla").length, 135);
 });
 
-test("una partida completa de 100 rondas no repite ninguna consigna", () => {
-  const queue = logic.createDeck(PROMPTS, seededRandom(7));
+test("createDeck devuelve las 45 consignas mezcladas sin mutar el original", () => {
+  const prompts = logic.buildPrompts(PROMPTS, "suave");
+  const original = prompts.slice();
+  const deck = logic.createDeck(prompts, seededRandom(2024));
+
+  assert.equal(deck.length, 45);
+  assert.equal(new Set(deck).size, 45);
+  assert.notDeepEqual(deck, original, "el orden debería cambiar con esta semilla");
+  assert.deepEqual(prompts, original, "el mazo original no se toca");
+});
+
+test("una partida completa de 45 rondas no repite ninguna consigna", () => {
+  const queue = logic.createDeck(logic.buildPrompts(PROMPTS, "picante"), seededRandom(7));
   const seen = new Set();
 
-  for (let round = 0; round < 100; round += 1) {
+  for (let round = 0; round < 45; round += 1) {
     assert.ok(queue.length > 0, "el mazo se agotó antes de la ronda " + (round + 1));
     const prompt = queue.shift();
     assert.ok(!seen.has(prompt), "consigna repetida en la ronda " + (round + 1) + ": " + prompt);
@@ -97,13 +118,29 @@ test("una partida completa de 100 rondas no repite ninguna consigna", () => {
   }
 
   assert.equal(queue.length, 0);
-  assert.equal(seen.size, 100);
+  assert.equal(seen.size, 45);
+});
+
+test("una partida completa de Mezcla (135 rondas) no repite ninguna consigna", () => {
+  const queue = logic.createDeck(logic.buildPrompts(PROMPTS, "mezcla"), seededRandom(17));
+  const seen = new Set();
+
+  for (let round = 0; round < 135; round += 1) {
+    assert.ok(queue.length > 0, "el mazo se agotó antes de la ronda " + (round + 1));
+    const prompt = queue.shift();
+    assert.ok(!seen.has(prompt), "consigna repetida en la ronda " + (round + 1) + ": " + prompt);
+    seen.add(prompt);
+  }
+
+  assert.equal(queue.length, 0);
+  assert.equal(seen.size, 135);
 });
 
 test("la mezcla es determinista con la misma semilla", () => {
-  const first = logic.createDeck(PROMPTS, seededRandom(99));
-  const second = logic.createDeck(PROMPTS, seededRandom(99));
-  const other = logic.createDeck(PROMPTS, seededRandom(100));
+  const prompts = logic.buildPrompts(PROMPTS, "mezcla");
+  const first = logic.createDeck(prompts, seededRandom(99));
+  const second = logic.createDeck(prompts, seededRandom(99));
+  const other = logic.createDeck(prompts, seededRandom(100));
 
   assert.deepEqual(first, second);
   assert.notDeepEqual(first, other);

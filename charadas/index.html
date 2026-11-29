@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Juegos de mesa">
   <script src="../shared/theme.js"></script>
-  <meta name="description" content="Charadas: mímica contra reloj para jugar en grupo con un solo celular. Elegí categoría, duración y a actuar.">
+  <meta name="description" content="Charadas: mímica contra reloj para jugar en grupo con un solo celular. Elegí categoría, dificultad, duración y a actuar.">
   <title>Charadas — Mímica contra reloj</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231B1917'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='46' fill='%23F6F1E9' text-anchor='middle'%3ECH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,13 @@
           <span class="field-note" id="recordNote"></span>
         </div>
         <div class="chips" id="catChips" role="radiogroup" aria-labelledby="catLabel"></div>
+      </section>
+
+      <section class="field" aria-labelledby="diffLabel">
+        <div class="field-head">
+          <h2 class="field-title" id="diffLabel">Dificultad</h2>
+        </div>
+        <div class="segmented" id="diffGroup" role="radiogroup" aria-labelledby="diffLabel"></div>
       </section>
 
       <section class="field" aria-labelledby="durLabel">
@@ -152,7 +159,7 @@
   <dialog id="howDialog">
     <h2 class="dialog-title">Cómo se juega</h2>
     <ol class="steps">
-      <li><strong>Elegí categoría y duración.</strong> Mezcla agarra un poco de todo.</li>
+      <li><strong>Elegí categoría, dificultad y duración.</strong> En dificultad, Todas mezcla los tres niveles. Mezcla agarra un poco de cada categoría.</li>
       <li><strong>El que adivina se apoya el celular en la frente</strong> con la pantalla hacia el grupo. También vale sostenerlo mirando al grupo: la palabra es para los demás, no para vos.</li>
       <li><strong>El grupo hace mímica y da pistas.</strong> Cuando la sacás, alguien del grupo toca <strong>Alcancé</strong>. Si se traban, <strong>Paso</strong>: no resta nada.</li>
       <li><strong>Cuando suena el final</strong>, contás los aciertos y ves la mejor marca de esa categoría.</li>
